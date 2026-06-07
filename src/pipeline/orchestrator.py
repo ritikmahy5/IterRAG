@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from typing import Any, Dict
 
 import torch
@@ -6,6 +7,7 @@ import torch
 from src.data.hotpotqa import HotpotQADataset
 from src.data.wiki_multihop import WikiMultihopDataset
 from src.evaluation.reporter import Reporter
+from src.models.fusion import FusionMLP
 from src.models.generator import Generator
 from src.models.planner import Planner
 from src.pipeline.baseline_pipeline import BaselinePipeline
@@ -137,10 +139,20 @@ def run_parag(
     sparse.build_index(chunks)
 
     logger.info("Creating hybrid retriever...")
+    fusion_type = "rrf"
+    fusion_model = None
+    fusion_path = Path("checkpoints/fusion/fusion_mlp.pt")
+    if fusion_path.exists():
+        logger.info("Loading trained fusion model: %s", fusion_path)
+        fusion_model = FusionMLP(hidden_dim=64)
+        fusion_model.load_state_dict(torch.load(fusion_path, map_location="cpu"))
+        fusion_model.eval()
+        fusion_type = "learned"
     retriever = HybridRetriever(
         dense=dense,
         sparse=sparse,
-        fusion_type="rrf",
+        fusion_type=fusion_type,
+        fusion_model=fusion_model,
         final_top_k=top_k,
     )
 
