@@ -40,7 +40,7 @@ class PlanStep:
     fusion_weight: float  # 0.0 (all sparse) to 1.0 (all dense)
 ```
 
-### 2. Retriever Module (`src/retrieval/`) `[planned]`
+### 2. Retriever Module (`src/retrieval/`) `[done]`
 
 #### Dense Retriever (`dense.py`)
 - Embedding model: all-MiniLM-L6-v2 (384-dim, fast) or E5-base (768-dim, accurate)
@@ -77,7 +77,7 @@ class FusionMLP(nn.Module):
 - Trained on HotpotQA dev set supporting-fact relevance labels
 - Loss: Binary cross-entropy (relevant vs. non-relevant chunks)
 
-### 3. Reasoning Engine (`src/pipeline/parag_pipeline.py`) `[planned]`
+### 3. Reasoning Engine + Pipeline (`src/pipeline/`) `[done]`
 
 **Process per plan step:**
 1. Retrieve top-k chunks via hybrid retriever
@@ -95,7 +95,7 @@ class FusionMLP(nn.Module):
 - Rolling context window (last N plan steps, default N=4)
 - Early stopping if confidence threshold met
 
-### 4. Synthesizer (`src/models/generator.py`) `[planned]`
+### 4. Synthesizer (`src/models/generator.py`) `[done]`
 
 **Input:** Original query + all plan steps + all reasoning chains + all retrieved context
 
@@ -116,7 +116,7 @@ Answer the question concisely. For HotpotQA format: provide answer and list supp
 
 **LLM backend:** Configurable — OpenAI GPT-3.5/4, Anthropic Claude, or local HuggingFace model.
 
-### 5. Pipeline Orchestrator (`src/pipeline/orchestrator.py`) `[planned]`
+### 5. Pipeline Orchestrator (`src/pipeline/orchestrator.py`) `[done]`
 
 ```
 Orchestrator
