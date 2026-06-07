@@ -5,10 +5,10 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
-indexes/
-logs/
-outputs/
-wandb/
+/indexes/
+/logs/
+/outputs/
+/wandb/
 /data/
 .env
 .DS_Store

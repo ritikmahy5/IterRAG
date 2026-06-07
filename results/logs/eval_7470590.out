@@ -1,0 +1,21 @@
+=== PARAG Evaluation ===
+Node: d4053 | Date: Sun Jun  7 09:11:02 AM UTC 2026
+NVIDIA H200
+
+
+--- BASELINE ---
+
+BASELINE em: 0.0900
+BASELINE f1: 0.1060
+BASELINE recall@5: 0.0000
+BASELINE recall@10: 0.0000
+
+--- PARAG (trained planner, 3 epochs, 90K real data) ---
+
+PARAG em: 0.0800
+PARAG f1: 0.1277
+PARAG recall@5: 0.0000
+PARAG recall@10: 0.0000
+
+=== DONE ===
+Done: Sun Jun  7 09:14:10 AM UTC 2026
