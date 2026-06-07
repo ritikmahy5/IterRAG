@@ -1,0 +1,125 @@
+# PARAG — Plan-Augmented Retrieval-Augmented Generation
+
+A modular PyTorch-based RAG system that uses a **learned neural planner** to generate structured retrieval plans before retrieval, addressing the context fragmentation and coherence trade-offs in standard RAG pipelines.
+
+## Overview
+
+Standard RAG retrieves documents in a single shot before generation. This works for simple queries but fails on multi-hop reasoning tasks where the required information spans multiple documents and reasoning steps.
+
+PARAG introduces an explicit **planning phase** before retrieval:
+
+1. **Plan** — A lightweight T5-based neural planner decomposes the query into structured sub-queries with assigned retriever types and fusion weights
+2. **Retrieve** — A hybrid retriever (dense FAISS + sparse BM25 with learned fusion) executes each plan step
+3. **Reason** — Retrieved context per step feeds into a chain-of-thought reasoning engine
+4. **Synthesize** — Accumulated reasoning chains are synthesized into the final answer
+
+## Architecture
+
+```
+Query → [Planner] → [(sub_q, ret_type, fusion_w), ...]
+                         ↓
+          [Hybrid Retriever] ← [Dense FAISS] + [Sparse BM25]
+                         ↓
+          [Reasoning Engine] → per-step CoT
+                         ↓
+          [Synthesizer] → Final Answer
+```
+
+## Key Features
+
+- **Learned neural planner** — T5-small/Flan-T5 generates retrieval plans without LLM prompting overhead
+- **Hybrid retrieval** — Dense + sparse fusion with learned MLP weighting
+- **Multi-hop optimized** — Designed for HotpotQA and 2WikiMultihopQA benchmarks
+- **Latency-aware** — Phased pipeline with batched retrieval, profiled against standard RAG
+- **Modular design** — Swappable planner, retriever, and generator components
+
+## Quick Start
+
+### Installation
+
+```bash
+git clone <repo-url>
+cd PARAG
+pip install -r requirements.txt
+```
+
+### Download Data & Build Indexes
+
+```bash
+bash scripts/download_data.sh
+bash scripts/build_indexes.sh
+```
+
+### Run Tests
+
+```bash
+pytest tests/ -v
+```
+
+### Run Baselines `[planned]`
+
+```bash
+# Standard single-shot RAG
+python -m src.pipeline.orchestrator experiment=baseline
+
+# Full PARAG pipeline
+python -m src.pipeline.orchestrator experiment=parag
+```
+
+### Train the Planner `[planned]`
+
+```bash
+python -m src.training.planner_trainer model=planner_t5 data=hotpotqa
+```
+
+## Benchmarks
+
+| System | HotpotQA EM | HotpotQA F1 | 2WikiMulti EM | 2WikiMulti F1 | Latency (ms) |
+|--------|-------------|-------------|---------------|---------------|--------------|
+| Naive RAG | TBD | TBD | TBD | TBD | TBD |
+| Hybrid RAG | TBD | TBD | TBD | TBD | TBD |
+| PARAG | TBD | TBD | TBD | TBD | TBD |
+
+## Project Structure
+
+```
+PARAG/
+├── .gitignore
+├── LICENSE
+├── README.md
+├── ARCHITECTURE.md
+├── Makefile
+├── requirements.txt
+├── configs/
+│   ├── config.yaml           # Hydra top-level
+│   ├── data/
+│   │   ├── hotpotqa.yaml
+│   │   └── wiki_multihop.yaml
+│   ├── experiment/
+│   │   ├── baseline.yaml
+│   │   └── parag.yaml
+│   ├── model/
+│   │   └── planner_t5.yaml
+│   └── retrieval/
+│       └── hybrid.yaml
+├── src/
+│   ├── models/
+│   │   ├── planner.py        `[done]` Learned neural planner
+│   │   └── fusion.py         `[done]` Fusion MLP for hybrid retrieval
+│   ├── data/                 `[planned]` Dataset loaders, preprocessing
+│   ├── retrieval/            `[planned]` Dense, sparse, hybrid retrieval
+│   ├── pipeline/             `[planned]` PARAG + baseline pipelines
+│   ├── training/             `[planned]` Training loops, losses
+│   └── evaluation/           `[planned]` Metrics, latency profiling
+├── scripts/
+│   ├── download_data.sh      `[done]`
+│   └── build_indexes.sh      `[done]`
+├── experiments/              `[planned]` Jupyter notebooks
+└── tests/
+    ├── test_planner.py        `[done]`
+    └── test_retrieval.py      `[done]`
+```
+
+## License
+
+MIT
