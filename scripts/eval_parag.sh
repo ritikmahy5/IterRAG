@@ -41,7 +41,7 @@ for k, v in p['metrics'].items():
     if isinstance(v, float): print(f'PARAG_FUSION {k}: {v:.4f}')
 
 print()
-print('=== DONE ==='
+print('=== DONE ===')
 "
 
 echo "Done: $(date)"
