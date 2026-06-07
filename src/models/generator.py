@@ -29,7 +29,7 @@ class Generator:
             return self._generate_openai(prompt, system_prompt)
         if self.model.startswith("claude"):
             return self._generate_anthropic(prompt, system_prompt)
-        if "/" in self.model or "-" in self.model:
+        if "/" in self.model:
             return self._generate_huggingface(prompt, system_prompt)
         logger.warning(
             "Unknown model prefix '%s', trying OpenAI-compatible fallback",
