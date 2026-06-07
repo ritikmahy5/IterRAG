@@ -22,7 +22,7 @@ baseline:
 	python -m src.pipeline.orchestrator experiment=baseline
 
 parag:
-	python -m src.pipeline.orchestrator experiment=parag
+	python -m src.pipeline.orchestrator hotpotqa parag
 
 test:
 	pytest tests/ -v --cov=src

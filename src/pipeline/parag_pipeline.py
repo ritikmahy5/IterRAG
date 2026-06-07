@@ -1,0 +1,188 @@
+import logging
+from typing import Any, Dict, List
+
+from src.evaluation.metrics import LatencyTracker, evaluate_answers, recall_at_k
+from src.evaluation.reporter import Reporter
+from src.models.generator import Generator
+from src.models.planner import Planner
+from src.retrieval.hybrid import HybridRetriever
+
+logger = logging.getLogger(__name__)
+
+REASONING_PROMPT = """You are performing step-by-step research. Given the current question,
+prior investigation results, and newly retrieved information, produce a concise
+reasoning step that connects the new evidence to the question.
+
+Original question: {original_question}
+Current sub-query: {sub_query}
+Prior reasoning: {prior_reasoning}
+Retrieved information:
+{retrieved_context}
+
+Reasoning for this step (one paragraph):"""
+
+
+SYNTHESIS_PROMPT = """Based on the following multi-step investigation, answer the question.
+Cite the source documents that support your answer.
+
+Original question: {question}
+
+Investigation plan:
+{plan_summary}
+
+Investigation findings:
+{reasoning_summary}
+
+Supporting documents:
+{all_context}
+
+Question: {question}
+
+Answer the question concisely.:"""
+
+
+class ParagPipeline:
+    def __init__(
+        self,
+        planner: Planner,
+        retriever: HybridRetriever,
+        generator: Generator,
+        max_plan_steps: int = 5,
+        max_context_steps: int = 4,
+        cot_prompt: bool = True,
+    ):
+        self.planner = planner
+        self.retriever = retriever
+        self.generator = generator
+        self.max_plan_steps = max_plan_steps
+        self.max_context_steps = max_context_steps
+        self.cot_prompt = cot_prompt
+
+    def run(
+        self,
+        dataset,
+        reporter: Reporter,
+        experiment_name: str,
+        dataset_name: str,
+    ) -> Dict[str, Any]:
+        tracker = LatencyTracker()
+        predictions: List[str] = []
+        ground_truths: List[str] = []
+        retrieved_doc_ids: List[List[str]] = []
+        gold_doc_ids: List[List[str]] = []
+
+        for idx in range(len(dataset)):
+            item = dataset[idx]
+            question = item["question"]
+            answer = item["answer"]
+            gold_titles = {
+                title for title, _ in item.get("supporting_facts", [])
+            }
+            gold_ids = [f"{title}__0" for title in gold_titles]
+
+            with LatencyTracker.timer() as t:
+                plan_text = self.planner.generate_plan(question)
+                plan_steps = self.planner.parse_plan(plan_text)
+            tracker.record("planning", t.elapsed)
+
+            all_retrieved: List[Dict] = []
+            reasoning_chain: List[str] = []
+
+            for step_idx, step in enumerate(plan_steps):
+                with LatencyTracker.timer() as t:
+                    step_results = self.retriever.search(step.sub_query)
+                tracker.record("retrieval", t.elapsed)
+
+                all_retrieved.extend(step_results)
+
+                if self.cot_prompt and step_results:
+                    prior = "\n".join(reasoning_chain[-self.max_context_steps:]) if reasoning_chain else "(none)"
+                    context_text = "\n".join(
+                        f"[{r['title']}] {r.get('text', '')[:200]}"
+                        for r in step_results[:3]
+                    )
+
+                    reasoning_prompt = REASONING_PROMPT.format(
+                        original_question=question,
+                        sub_query=step.sub_query,
+                        prior_reasoning=prior,
+                        retrieved_context=context_text,
+                    )
+
+                    with LatencyTracker.timer() as t:
+                        reasoning = self.generator.generate(reasoning_prompt)
+                    tracker.record("reasoning", t.elapsed)
+                    reasoning_chain.append(reasoning)
+
+            retrieved = []
+            seen = set()
+            for r in all_retrieved:
+                cid = r.get("chunk_id", "")
+                if cid and cid not in seen:
+                    retrieved.append(cid)
+                    seen.add(cid)
+
+            plan_summary = "\n".join(
+                f"Step {i + 1}: [{s.retriever_type}] {s.sub_query}"
+                for i, s in enumerate(plan_steps)
+            )
+            reasoning_summary = "\n\n".join(
+                f"Step {i + 1}: {r}"
+                for i, r in enumerate(reasoning_chain)
+            ) if reasoning_chain else "(no reasoning)"
+            context_text = "\n\n".join(
+                f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
+                for r in all_retrieved[:self.max_context_steps * 3]
+            )
+
+            synthesis_prompt = SYNTHESIS_PROMPT.format(
+                question=question,
+                plan_summary=plan_summary,
+                reasoning_summary=reasoning_summary,
+                all_context=context_text,
+            )
+
+            with LatencyTracker.timer() as t:
+                prediction = self.generator.generate(synthesis_prompt)
+            tracker.record("synthesis", t.elapsed)
+
+            predictions.append(prediction)
+            ground_truths.append(answer)
+            retrieved_doc_ids.append(retrieved)
+            gold_doc_ids.append(gold_ids)
+
+            if (idx + 1) % 10 == 0:
+                logger.info(
+                    "PARAG processed %d/%d queries", idx + 1, len(dataset)
+                )
+
+        logger.info("Evaluating %d predictions...", len(predictions))
+        metrics = evaluate_answers(predictions, ground_truths)
+
+        recalls5 = [
+            recall_at_k(r, g, 5)
+            for r, g in zip(retrieved_doc_ids, gold_doc_ids)
+        ]
+        metrics["recall@5"] = sum(recalls5) / len(recalls5) if recalls5 else 0.0
+
+        recalls10 = [
+            recall_at_k(r, g, 10)
+            for r, g in zip(retrieved_doc_ids, gold_doc_ids)
+        ]
+        metrics["recall@10"] = sum(recalls10) / len(recalls10) if recalls10 else 0.0
+
+        latency = tracker.summary()
+
+        reporter.report(
+            experiment_name=experiment_name,
+            dataset_name=dataset_name,
+            metrics=metrics,
+            latency=latency,
+        )
+
+        return {
+            "metrics": metrics,
+            "latency": latency,
+            "predictions": predictions,
+            "ground_truths": ground_truths,
+        }

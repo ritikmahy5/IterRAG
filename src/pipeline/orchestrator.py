@@ -5,8 +5,12 @@ from src.data.hotpotqa import HotpotQADataset
 from src.data.wiki_multihop import WikiMultihopDataset
 from src.evaluation.reporter import Reporter
 from src.models.generator import Generator
+from src.models.planner import Planner
 from src.pipeline.baseline_pipeline import BaselinePipeline
+from src.pipeline.parag_pipeline import ParagPipeline
 from src.retrieval.dense import DenseRetriever
+from src.retrieval.sparse import SparseRetriever
+from src.retrieval.hybrid import HybridRetriever
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +86,92 @@ def run_baseline(
     )
 
 
+def run_parag(
+    dataset_name: str = "hotpotqa",
+    dev_path: str = "data/hotpotqa/hotpot_dev_distractor_v1.json",
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
+    generator_model: str = "gpt-3.5-turbo",
+    planner_path: str = "t5-small",
+    max_tokens: int = 256,
+    temperature: float = 0.0,
+    top_k: int = 10,
+    max_plan_steps: int = 5,
+    max_context_steps: int = 4,
+    max_queries: int = 100,
+    output_dir: str = "outputs",
+) -> Dict[str, Any]:
+    logger.info("PARAG: %s (max %d queries)", dataset_name, max_queries)
+
+    dataset_cls = DATASET_LOADERS.get(dataset_name)
+    if dataset_cls is None:
+        available = list(DATASET_LOADERS)
+        raise ValueError(
+            f"Unknown dataset {dataset_name}. Available: {available}"
+        )
+
+    logger.info("Loading dataset from %s...", dev_path)
+    dataset = dataset_cls(data_path=dev_path, max_queries=max_queries)
+    logger.info("Loaded %d examples", len(dataset))
+
+    logger.info("Building corpus...")
+    corpus = dataset._build_corpus()
+    logger.info("Corpus: %d documents", len(corpus))
+
+    from src.data.preprocessing import TextChunker
+    chunker = TextChunker(tokenizer_name=embedding_model)
+    chunks = chunker.chunk_corpus(corpus)
+    logger.info("Chunked into %d chunks", len(chunks))
+
+    logger.info("Building dense retriever...")
+    dense = DenseRetriever(
+        embedding_model=embedding_model,
+        index_type="Flat",
+        top_k=top_k,
+    )
+    dense.build_index(chunks)
+
+    logger.info("Building sparse retriever...")
+    sparse = SparseRetriever(top_k=top_k)
+    sparse.build_index(chunks)
+
+    logger.info("Creating hybrid retriever...")
+    retriever = HybridRetriever(
+        dense=dense,
+        sparse=sparse,
+        fusion_type="rrf",
+        final_top_k=top_k,
+    )
+
+    logger.info("Loading planner: %s", planner_path)
+    planner = Planner(
+        backbone=planner_path,
+        max_plan_steps=max_plan_steps,
+    )
+
+    generator = Generator(
+        model=generator_model,
+        max_tokens=max_tokens,
+        temperature=temperature,
+    )
+
+    reporter = Reporter(output_dir=output_dir)
+
+    pipeline = ParagPipeline(
+        planner=planner,
+        retriever=retriever,
+        generator=generator,
+        max_plan_steps=max_plan_steps,
+        max_context_steps=max_context_steps,
+    )
+
+    return pipeline.run(
+        dataset=dataset,
+        reporter=reporter,
+        experiment_name="parag",
+        dataset_name=dataset_name,
+    )
+
+
 if __name__ == "__main__":
     import sys
 
@@ -91,4 +181,8 @@ if __name__ == "__main__":
     )
 
     ds = sys.argv[1] if len(sys.argv) > 1 else "hotpotqa"
-    run_baseline(dataset_name=ds)
+    mode = sys.argv[2] if len(sys.argv) > 2 else "baseline"
+    if mode == "parag":
+        run_parag(dataset_name=ds)
+    else:
+        run_baseline(dataset_name=ds)
