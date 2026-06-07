@@ -66,7 +66,26 @@ python -m src.pipeline.orchestrator hotpotqa baseline
 python -m src.pipeline.orchestrator hotpotqa parag
 ```
 
-### Train the Planner
+### Train the Planner (Cluster — H200 GPU)
+
+```bash
+# SLURM submission
+sbatch scripts/slurm_train.sh
+
+# Or run directly on GPU node
+bash scripts/run_train_cluster.sh
+```
+
+This trains T5-small on 90,447 HotpotQA plan traces using CUDA + AMP.
+On an H200, 3 epochs completes in ~15 minutes. Checkpoints saved to
+`checkpoints/planner_h200/`.
+
+```bash
+# After training, run PARAG with the trained planner:
+python -m src.pipeline.orchestrator hotpotqa parag
+```
+
+### Train the Planner (Local)
 
 ```bash
 # Generate plan data (rule-based, no API needed)
