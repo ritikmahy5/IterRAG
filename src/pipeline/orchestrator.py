@@ -167,6 +167,7 @@ def run_parag(
         generator=generator,
         max_plan_steps=max_plan_steps,
         max_context_steps=max_context_steps,
+        aggregate=True,
     )
 
     return pipeline.run(

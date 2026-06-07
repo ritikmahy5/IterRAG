@@ -9,6 +9,17 @@ from src.retrieval.hybrid import HybridRetriever
 
 logger = logging.getLogger(__name__)
 
+FUSION_PROMPT = """Answer the question using ONLY the information in the provided documents.
+Extract the exact facts needed. Be concise.
+
+Documents:
+{all_context}
+
+Question: {question}
+
+Answer:"""
+
+
 REASONING_PROMPT = """You are performing step-by-step research. Given the current question,
 prior investigation results, and newly retrieved information, produce a concise
 reasoning step that connects the new evidence to the question.
@@ -49,14 +60,14 @@ class ParagPipeline:
         generator: Generator,
         max_plan_steps: int = 5,
         max_context_steps: int = 4,
-        cot_prompt: bool = True,
+        aggregate: bool = True,
     ):
         self.planner = planner
         self.retriever = retriever
         self.generator = generator
         self.max_plan_steps = max_plan_steps
         self.max_context_steps = max_context_steps
-        self.cot_prompt = cot_prompt
+        self.aggregate = aggregate
 
     def run(
         self,
@@ -95,56 +106,73 @@ class ParagPipeline:
 
                 all_retrieved.extend(step_results)
 
-                if self.cot_prompt and step_results:
+                if not self.aggregate and step_results:
                     prior = "\n".join(reasoning_chain[-self.max_context_steps:]) if reasoning_chain else "(none)"
                     context_text = "\n".join(
                         f"[{r['title']}] {r.get('text', '')[:200]}"
                         for r in step_results[:3]
                     )
-
                     reasoning_prompt = REASONING_PROMPT.format(
                         original_question=question,
                         sub_query=step.sub_query,
                         prior_reasoning=prior,
                         retrieved_context=context_text,
                     )
-
                     with LatencyTracker.timer() as t:
                         reasoning = self.generator.generate(reasoning_prompt)
                     tracker.record("reasoning", t.elapsed)
                     reasoning_chain.append(reasoning)
 
             retrieved = []
-            seen = set()
+            seen_titles = set()
+            deduped = []
             for r in all_retrieved:
                 cid = r.get("chunk_id", "")
-                if cid and cid not in seen:
+                title = r.get("title", "")
+                if cid and cid not in retrieved:
                     retrieved.append(cid)
-                    seen.add(cid)
+                if title and title not in seen_titles:
+                    seen_titles.add(title)
+                    deduped.append(r)
 
-            plan_summary = "\n".join(
-                f"Step {i + 1}: [{s.retriever_type}] {s.sub_query}"
-                for i, s in enumerate(plan_steps)
-            )
-            reasoning_summary = "\n\n".join(
-                f"Step {i + 1}: {r}"
-                for i, r in enumerate(reasoning_chain)
-            ) if reasoning_chain else "(no reasoning)"
-            context_text = "\n\n".join(
-                f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
-                for r in all_retrieved[:self.max_context_steps * 3]
-            )
-
-            synthesis_prompt = SYNTHESIS_PROMPT.format(
-                question=question,
-                plan_summary=plan_summary,
-                reasoning_summary=reasoning_summary,
-                all_context=context_text,
-            )
-
-            with LatencyTracker.timer() as t:
-                prediction = self.generator.generate(synthesis_prompt)
-            tracker.record("synthesis", t.elapsed)
+            if self.aggregate:
+                context_parts = []
+                for r in deduped:
+                    context_parts.append(
+                        f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
+                    )
+                context_text = "\n\n".join(
+                    context_parts[:self.max_context_steps * 3]
+                )
+                prompt = FUSION_PROMPT.format(
+                    all_context=context_text,
+                    question=question,
+                )
+                with LatencyTracker.timer() as t:
+                    prediction = self.generator.generate(prompt)
+                tracker.record("synthesis", t.elapsed)
+            else:
+                plan_summary = "\n".join(
+                    f"Step {i + 1}: [{s.retriever_type}] {s.sub_query}"
+                    for i, s in enumerate(plan_steps)
+                )
+                reasoning_summary = "\n\n".join(
+                    f"Step {i + 1}: {r}"
+                    for i, r in enumerate(reasoning_chain)
+                ) if reasoning_chain else "(no reasoning)"
+                context_text = "\n\n".join(
+                    f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
+                    for r in all_retrieved[:self.max_context_steps * 3]
+                )
+                synthesis_prompt = SYNTHESIS_PROMPT.format(
+                    question=question,
+                    plan_summary=plan_summary,
+                    reasoning_summary=reasoning_summary,
+                    all_context=context_text,
+                )
+                with LatencyTracker.timer() as t:
+                    prediction = self.generator.generate(synthesis_prompt)
+                tracker.record("synthesis", t.elapsed)
 
             predictions.append(prediction)
             ground_truths.append(answer)

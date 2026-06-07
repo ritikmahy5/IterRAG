@@ -32,16 +32,16 @@ for k, v in b['metrics'].items():
     if isinstance(v, float): print(f'BASELINE {k}: {v:.4f}')
 
 print()
-print('--- PARAG (trained planner, 3 epochs, 90K real data) ---')
+print('--- PARAG FUSION (aggregate mode — all docs + original query in one prompt) ---')
 p = run_parag(dataset_name='hotpotqa', dev_path='data/hotpotqa/hotpot_dev_distractor_v1.json',
               generator_model='google/flan-t5-base', planner_path='checkpoints/planner_h200/best',
               max_tokens=128, top_k=5, max_plan_steps=5, max_queries=100, output_dir='outputs')
 print()
 for k, v in p['metrics'].items():
-    if isinstance(v, float): print(f'PARAG {k}: {v:.4f}')
+    if isinstance(v, float): print(f'PARAG_FUSION {k}: {v:.4f}')
 
 print()
-print('=== DONE ===')
+print('=== DONE ==='
 "
 
 echo "Done: $(date)"
