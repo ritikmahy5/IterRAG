@@ -1,0 +1,24 @@
+# @package _global_
+defaults:
+  - override /model: planner_t5
+  - override /data: hotpotqa
+  - override /retrieval: hybrid
+
+experiment:
+  name: "parag_v1"
+  seed: 42
+  max_plan_steps: 5
+
+pipeline:
+  type: "parag"
+  reasoning:
+    max_context_steps: 4
+    cot_prompt: true
+  synthesizer:
+    model: "gpt-3.5-turbo"
+    max_tokens: 256
+    temperature: 0.0
+
+eval:
+  metrics: ["em", "f1", "supporting_facts_em", "recall@5", "recall@10", "latency"]
+  datasets: ["hotpotqa", "2wikimultihop"]

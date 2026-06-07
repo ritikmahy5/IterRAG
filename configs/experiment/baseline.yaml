@@ -1,0 +1,19 @@
+# @package _global_
+defaults:
+  - override /data: hotpotqa
+  - override /retrieval: hybrid
+
+experiment:
+  name: "baseline_v1"
+  seed: 42
+
+pipeline:
+  type: "baseline"
+  synthesizer:
+    model: "gpt-3.5-turbo"
+    max_tokens: 256
+    temperature: 0.0
+
+eval:
+  metrics: ["em", "f1", "supporting_facts_em", "recall@5", "recall@10", "latency"]
+  datasets: ["hotpotqa", "2wikimultihop"]

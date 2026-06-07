@@ -1,0 +1,9 @@
+data:
+  name: "2wikimultihop"
+  setting: "distractor"
+  train_path: "data/2wikimultihop/train.json"
+  dev_path: "data/2wikimultihop/dev.json"
+  corpus_path: null
+  chunk_size: 256
+  chunk_overlap: 64
+  max_queries: null

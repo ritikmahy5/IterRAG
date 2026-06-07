@@ -1,0 +1,16 @@
+defaults:
+  - _self_
+  - model: null
+  - data: null
+  - retrieval: null
+  - experiment: null
+
+hydra:
+  run:
+    dir: ./outputs/${experiment.name}/${now:%Y-%m-%d_%H-%M-%S}
+  sweep:
+    dir: ./outputs/${experiment.name}/multirun
+    subdir: ${hydra.job.num}
+  job_logging:
+    root:
+      level: INFO

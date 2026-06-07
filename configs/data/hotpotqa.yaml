@@ -1,0 +1,9 @@
+data:
+  name: "hotpotqa"
+  setting: "distractor"
+  train_path: "data/hotpotqa/hotpot_train_v1.1.json"
+  dev_path: "data/hotpotqa/hotpot_dev_distractor_v1.json"
+  corpus_path: null
+  chunk_size: 256
+  chunk_overlap: 64
+  max_queries: null

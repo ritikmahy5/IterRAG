@@ -1,0 +1,13 @@
+planner:
+  backbone: "t5-small"
+  max_input_length: 512
+  max_plan_length: 256
+  num_plan_steps: 5
+  beam_size: 3
+  training:
+    learning_rate: 3e-4
+    warmup_steps: 500
+    max_epochs: 10
+    batch_size: 16
+    gradient_accumulation_steps: 2
+    weight_decay: 0.01
