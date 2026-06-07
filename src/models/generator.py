@@ -2,6 +2,8 @@ import logging
 import os
 from typing import Optional
 
+import torch
+
 logger = logging.getLogger(__name__)
 
 
@@ -15,19 +17,86 @@ class Generator:
         self.model = model
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self._local_model = None
+        self._local_tokenizer = None
 
     def generate(
         self, prompt: str, system_prompt: Optional[str] = None
     ) -> str:
+        if self.model == "local":
+            return self._generate_local(prompt, system_prompt)
         if self.model.startswith("gpt") or self.model.startswith("o1"):
             return self._generate_openai(prompt, system_prompt)
         if self.model.startswith("claude"):
             return self._generate_anthropic(prompt, system_prompt)
+        if "/" in self.model or "-" in self.model:
+            return self._generate_huggingface(prompt, system_prompt)
         logger.warning(
             "Unknown model prefix '%s', trying OpenAI-compatible fallback",
             self.model,
         )
         return self._generate_openai(prompt, system_prompt)
+
+    def _generate_local(
+        self, prompt: str, system_prompt: Optional[str] = None
+    ) -> str:
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+        model_name = "google/flan-t5-small"
+        if self._local_model is None:
+            self._local_tokenizer = AutoTokenizer.from_pretrained(model_name)
+            self._local_model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
+
+        full_prompt = prompt
+        if system_prompt:
+            full_prompt = f"{system_prompt}\n\n{prompt}"
+
+        inputs = self._local_tokenizer(
+            full_prompt,
+            return_tensors="pt",
+            max_length=512,
+            truncation=True,
+        )
+        with torch.no_grad():
+            outputs = self._local_model.generate(
+                **inputs,
+                max_new_tokens=self.max_tokens,
+                temperature=self.temperature if self.temperature > 0 else 1.0,
+                do_sample=self.temperature > 0,
+            )
+        return self._local_tokenizer.decode(
+            outputs[0], skip_special_tokens=True
+        ).strip()
+
+    def _generate_huggingface(
+        self, prompt: str, system_prompt: Optional[str] = None
+    ) -> str:
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+        if self._local_model is None:
+            self._local_tokenizer = AutoTokenizer.from_pretrained(self.model)
+            self._local_model = AutoModelForSeq2SeqLM.from_pretrained(self.model)
+
+        full_prompt = prompt
+        if system_prompt:
+            full_prompt = f"{system_prompt}\n\n{prompt}"
+
+        inputs = self._local_tokenizer(
+            full_prompt,
+            return_tensors="pt",
+            max_length=512,
+            truncation=True,
+        )
+        with torch.no_grad():
+            outputs = self._local_model.generate(
+                **inputs,
+                max_new_tokens=self.max_tokens,
+                temperature=self.temperature if self.temperature > 0 else 1.0,
+                do_sample=self.temperature > 0,
+            )
+        return self._local_tokenizer.decode(
+            outputs[0], skip_special_tokens=True
+        ).strip()
 
     def _generate_openai(
         self, prompt: str, system_prompt: Optional[str] = None

@@ -48,7 +48,13 @@ class Planner(nn.Module):
             num_beams=beam_size,
             early_stopping=True,
         )
-        return self.tokenizer.decode(outputs[0], skip_special_tokens=True)
+        plan = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
+        if not plan or "<SUBQ>" not in plan:
+            plan = (
+                f"<SUBQ> {query} <RET> hybrid <FUSION> 0.5 </S>"
+            )
+            logger.debug("Planner output invalid, using fallback plan")
+        return plan
 
     def parse_plan(self, plan_text: str) -> List[PlanStep]:
         if not plan_text or not plan_text.strip():
