@@ -39,8 +39,12 @@ def recall_at_k(
 ) -> float:
     if not gold_doc_ids:
         return 0.0
-    top_k = set(retrieved_doc_ids[:k])
-    gold = set(gold_doc_ids)
+
+    def _normalize(chunk_id: str) -> str:
+        return re.sub(r"__\d+$", "", chunk_id)
+
+    top_k = set(_normalize(cid) for cid in retrieved_doc_ids[:k])
+    gold = set(_normalize(cid) for cid in gold_doc_ids)
     return len(top_k & gold) / len(gold)
 
 

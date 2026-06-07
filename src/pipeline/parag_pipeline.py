@@ -78,7 +78,7 @@ class ParagPipeline:
             gold_titles = {
                 title for title, _ in item.get("supporting_facts", [])
             }
-            gold_ids = [f"{title}__0" for title in gold_titles]
+            gold_ids = list(gold_titles)
 
             with LatencyTracker.timer() as t:
                 plan_text = self.planner.generate_plan(question)

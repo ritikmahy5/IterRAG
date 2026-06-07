@@ -26,7 +26,7 @@ from src.pipeline.orchestrator import run_baseline, run_parag
 print()
 print('--- BASELINE ---')
 b = run_baseline(dataset_name='hotpotqa', dev_path='data/hotpotqa/hotpot_dev_distractor_v1.json',
-                 generator_model='google/flan-t5-small', max_tokens=64, top_k=5, max_queries=100, output_dir='outputs')
+                 generator_model='google/flan-t5-base', max_tokens=128, top_k=5, max_queries=100, output_dir='outputs')
 print()
 for k, v in b['metrics'].items():
     if isinstance(v, float): print(f'BASELINE {k}: {v:.4f}')
@@ -34,8 +34,8 @@ for k, v in b['metrics'].items():
 print()
 print('--- PARAG (trained planner, 3 epochs, 90K real data) ---')
 p = run_parag(dataset_name='hotpotqa', dev_path='data/hotpotqa/hotpot_dev_distractor_v1.json',
-              generator_model='google/flan-t5-small', planner_path='checkpoints/planner_h200/best',
-              max_tokens=64, top_k=5, max_plan_steps=5, max_queries=100, output_dir='outputs')
+              generator_model='google/flan-t5-base', planner_path='checkpoints/planner_h200/best',
+              max_tokens=128, top_k=5, max_plan_steps=5, max_queries=100, output_dir='outputs')
 print()
 for k, v in p['metrics'].items():
     if isinstance(v, float): print(f'PARAG {k}: {v:.4f}')

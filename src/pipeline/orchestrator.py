@@ -1,6 +1,8 @@
 import logging
 from typing import Any, Dict
 
+import torch
+
 from src.data.hotpotqa import HotpotQADataset
 from src.data.wiki_multihop import WikiMultihopDataset
 from src.evaluation.reporter import Reporter
@@ -147,6 +149,9 @@ def run_parag(
         backbone=planner_path,
         max_plan_steps=max_plan_steps,
     )
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    planner.model.to(device)
+    logger.info("Planner on %s", device)
 
     generator = Generator(
         model=generator_model,
