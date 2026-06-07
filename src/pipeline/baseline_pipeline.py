@@ -9,14 +9,25 @@ from src.retrieval.dense import DenseRetriever
 logger = logging.getLogger(__name__)
 
 RAG_PROMPT = """Answer the question based only on the following context.
-If the context does not contain enough information to answer, say "cannot answer".
+Give your answer in 1-5 words. Do not explain your reasoning.
+For yes/no questions, answer "yes" or "no".
+If the context does not contain enough information, answer "cannot answer".
+
+Examples:
+Context: [Marie Curie] Marie Curie won the Nobel Prize in Physics in 1903.
+Question: What prize did Marie Curie win in 1903?
+Answer: Nobel Prize in Physics
+
+Context: [Ed Wood] Ed Wood was an American filmmaker.
+Question: Were Scott Derrickson and Ed Wood of the same nationality?
+Answer: yes
 
 Context:
 {context}
 
 Question: {question}
 
-Answer:"""
+Answer (1-5 words):"""
 
 
 class BaselinePipeline:

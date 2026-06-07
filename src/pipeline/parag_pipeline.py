@@ -10,14 +10,24 @@ from src.retrieval.hybrid import HybridRetriever
 logger = logging.getLogger(__name__)
 
 FUSION_PROMPT = """Answer the question using ONLY the information in the provided documents.
-Extract the exact facts needed. Be concise.
+Give your answer in 1-5 words. Do not explain your reasoning.
+For yes/no questions, answer "yes" or "no".
+
+Examples:
+Documents: [Marie Curie] Marie Curie won the Nobel Prize in Physics in 1903.
+Question: What prize did Marie Curie win in 1903?
+Answer: Nobel Prize in Physics
+
+Documents: [Ed Wood] Ed Wood was an American filmmaker.
+Question: Were Scott Derrickson and Ed Wood of the same nationality?
+Answer: yes
 
 Documents:
 {all_context}
 
 Question: {question}
 
-Answer:"""
+Answer (1-5 words):"""
 
 
 REASONING_PROMPT = """You are performing step-by-step research. Given the current question,
