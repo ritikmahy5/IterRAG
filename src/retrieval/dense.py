@@ -22,6 +22,7 @@ class DenseRetriever:
         self.top_k = top_k
         self.model = SentenceTransformer(embedding_model)
         self.index: Optional[faiss.Index] = None
+        self._is_built = False
         self.doc_metadata: List[Dict[str, str]] = []
 
     def build_index(
@@ -34,6 +35,11 @@ class DenseRetriever:
             {"title": c["title"], "chunk_id": c["chunk_id"]}
             for c in chunks
         ]
+
+        if not chunks:
+            self._is_built = True
+            return
+
         embeddings = self.model.encode(
             texts, show_progress_bar=True, normalize_embeddings=True
         )
@@ -58,11 +64,15 @@ class DenseRetriever:
             save_path = Path(save_dir) / "faiss.index"
             faiss.write_index(self.index, str(save_path))
 
+        self._is_built = True
+
     def search(
         self, query: str
     ) -> Tuple[np.ndarray, np.ndarray, List[Dict[str, str]]]:
-        if self.index is None:
+        if not self._is_built:
             raise RuntimeError("Index not built. Call build_index() first.")
+        if self.index is None or self.index.ntotal == 0:
+            return np.array([]), np.array([], dtype=np.int64), []
 
         query_embedding = self.model.encode(
             [query], normalize_embeddings=True
@@ -78,5 +88,6 @@ class DenseRetriever:
     def load_index(self, index_path: str, metadata: List[Dict[str, str]]):
         self.index = faiss.read_index(str(index_path))
         self.doc_metadata = metadata
+        self._is_built = True
         if hasattr(self.index, "nprobe"):
             self.index.nprobe = self.nprobe
