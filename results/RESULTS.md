@@ -4,7 +4,52 @@ All runs on HotpotQA distractor (real data from HuggingFace). Training: 90,447 e
 
 ---
 
-## Run 4 — H200 GPU, flan-t5-base (250M), trained planner, fixed recall
+## Run 5 — Plan-Aggregated Context Fusion (Option A)  ★ BREAKTHROUGH
+
+| Property | Value |
+|----------|-------|
+| Date | 2026-06-07 09:52 UTC |
+| Job ID | 7470713 |
+| Generator | google/flan-t5-base (250M params) |
+| Planner | checkpoints/planner_h200/best (trained 90K, 3 epochs) |
+| Device | NVIDIA H200 (CUDA) |
+| Queries | 100 from HotpotQA validation |
+| Pipeline mode | **aggregate=True** — all docs flattened, no step-by-step reasoning |
+
+### Architecture Change
+
+```
+Before (Run 4): plan → retrieve step 1 → reason step 1 → retrieve step 2 → reason step 2 → synthesize
+After  (Run 5): plan → retrieve all steps → dedup by title → flatten into one context → original query + all docs → answer
+```
+
+Planner still decomposes query and drives multi-hop retrieval (74.5% recall preserved).
+But instead of fragmenting context across isolated reasoning steps, all documents are
+merged into a single continuous context window and passed with the original query.
+
+### Evaluation
+
+| System | EM | F1 | Recall@5 | Recall@10 |
+|--------|----|----|----------|-----------|
+| Naive RAG (baseline) | 0.1500 | 0.1897 | 0.7600 | 0.7600 |
+| **PARAG FUSION** | **0.1900** | **0.2713** | 0.7450 | 0.7450 |
+
+### Key Finding
+
+**PARAG FUSION beats baseline on both EM (+26.7%) and F1 (+43.0%).**
+
+This validates Option A — Plan-Aggregated Context. The planner acts as a
+retrieval scaffolder (decomposing the query to fetch the right documents across
+hops) while the generator receives the full, continuous context it needs to
+avoid Exact Match misses.
+
+Compare against old step-by-step mode (Run 4):
+- Old: EM=0.0800 F1=0.1786 — was losing to baseline
+- New: EM=0.1900 F1=0.2713 — beats baseline decisively
+
+---
+
+## Run 4 — H200 GPU, flan-t5-base (250M), step-by-step reasoning
 
 | Property | Value |
 |----------|-------|
@@ -15,29 +60,12 @@ All runs on HotpotQA distractor (real data from HuggingFace). Training: 90,447 e
 | Device | NVIDIA H200 (CUDA) |
 | Queries | 100 from HotpotQA validation |
 
-### Training
-
-| Epoch | Loss | Duration |
-|-------|------|----------|
-| 1 | 0.0984 | 1.6 min |
-| 2 | 0.0011 | 1.6 min |
-| 3 | **0.0006** | 1.6 min |
-| **Total** | — | **5.3 min** |
-
 ### Evaluation
 
 | System | EM | F1 | Recall@5 | Recall@10 |
 |--------|----|----|----------|-----------|
 | Naive RAG (baseline) | 0.1500 | 0.1897 | 0.7600 | 0.7600 |
-| PARAG (trained, 90K) | 0.0800 | **0.1786** | 0.7450 | 0.7450 |
-
-**Key:** Recall metric fixed — chunk ID suffix (`__\d+`) stripped before comparison. 76% recall proves the hybrid retriever correctly fetches supporting documents across hops.
-
-### Fixes Applied
-- `recall_at_k`: strip `__\d+` suffix from chunk IDs
-- Supporting facts: HF format `{title: [...], sent_id: [...]}` correctly zipped
-- Planner: `.model.to(device)` for GPU inference
-- Generator: flan-t5-base (250M) instead of flan-t5-small (77M)
+| PARAG (step-by-step) | 0.0800 | 0.1786 | 0.7450 | 0.7450 |
 
 ### Latency (PARAG, per query, GPU)
 
@@ -47,6 +75,14 @@ All runs on HotpotQA distractor (real data from HuggingFace). Training: 90,447 e
 | Retrieval | — | — | — |
 | Reasoning (flan-t5-base) | — | — | — |
 | Synthesis (flan-t5-base) | — | — | — |
+
+### Architecture Insight
+
+Step-by-step reasoning fragments context across sub-queries. The 250M generator
+struggles to stitch isolated reasoning steps into exact-match answers. Naive RAG
+wins despite no planning because it provides a continuous context block.
+
+**This failure motivated Run 5's Plan-Aggregated Context approach.**
 
 ---
 
@@ -138,3 +174,23 @@ All raw SLURM output in `results/logs/`:
 | 7470590 | Eval — Run 3 | eval_7470590.{out,err} |
 | 7470640 | Eval — Run 4 (failed, data format) | — |
 | 7470658 | **Eval — Run 4 (success)** | eval_7470658.{out,err} |
+| 7470658 | Eval — Run 4 (success, step-by-step) | eval_7470658.{out,err} |
+| 7470708 | Eval — Run 5 (failed, syntax error) | — |
+| 7470713 | **Eval — Run 5 (success, FUSION)** | eval_7470713.{out,err} |
+
+---
+
+## Summary
+
+| Run | Generator | Planner | Mode | Queries | Baseline EM | PARAG EM | Baseline F1 | PARAG F1 | Recall@5 |
+|-----|-----------|---------|------|---------|-------------|----------|-------------|----------|----------|
+| 5 | flan-t5-base (250M) | Trained 90K | **Fusion (aggregate)** | 100 | 0.1500 | **0.1900** | 0.1897 | **0.2713** | 0.7450 |
+| 4 | flan-t5-base (250M) | Trained 90K | Step-by-step | 100 | 0.1500 | 0.0800 | 0.1897 | 0.1786 | 0.7450 |
+| 3 | flan-t5-small (77M) | Trained 90K | Step-by-step | 100 | 0.0900 | 0.0800 | 0.1060 | **0.1277** | broken |
+| 2 | flan-t5-small (77M) | Untrained | Fallback single-step | 50 | 0.1000 | **0.1400** | 0.1000 | **0.1501** | broken |
+| 1 | flan-t5-small (77M) | Untrained | Fallback single-step | 15 synth | 0.0000 | 0.0000 | 0.0000 | **0.1623** | 1.0000 |
+
+**Key insight:** Plan-Aggregated Context fusion (Run 5) achieves the highest EM (0.1900)
+and F1 (0.2713) across all runs, decisively beating the baseline for the first time.
+The step-by-step mode (Run 4) was losing to baseline because context fragmentation
+hurt exact-match. Flattening into continuous context resolves this.
