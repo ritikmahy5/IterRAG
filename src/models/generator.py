@@ -25,6 +25,8 @@ class Generator:
     ) -> str:
         if self.model == "local":
             return self._generate_local(prompt, system_prompt)
+        if self.model.startswith("deepseek"):
+            return self._generate_deepseek(prompt, system_prompt)
         if self.model.startswith("gpt") or self.model.startswith("o1"):
             return self._generate_openai(prompt, system_prompt)
         if self.model.startswith("claude"):
@@ -104,6 +106,28 @@ class Generator:
         from openai import OpenAI
 
         client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+
+        response = client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            max_tokens=self.max_tokens,
+            temperature=self.temperature,
+        )
+        return response.choices[0].message.content.strip()
+
+    def _generate_deepseek(
+        self, prompt: str, system_prompt: Optional[str] = None
+    ) -> str:
+        from openai import OpenAI
+
+        client = OpenAI(
+            api_key=os.environ.get("DEEPSEEK_API_KEY"),
+            base_url="https://api.deepseek.com",
+        )
         messages = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
