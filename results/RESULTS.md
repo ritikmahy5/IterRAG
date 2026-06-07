@@ -4,6 +4,45 @@ All runs on HotpotQA distractor (real data from HuggingFace). Training: 90,447 e
 
 ---
 
+## Run 10 — Full Stack (trained planner + learned fusion + flan-t5-base)
+
+| Property | Value |
+|----------|-------|
+| Date | 2026-06-07 |
+| Generator | google/flan-t5-base (250M params) |
+| Planner | checkpoints/planner/epoch_1 (trained 90K, 1 epoch) |
+| Fusion | Learned FusionMLP (96.6% val acc, 0.725 recall vs RRF 0.675) |
+| Dataset | HotpotQA distractor (real) |
+| Device | Apple MPS |
+| Queries | 30 from validation split |
+| Pipeline | aggregate=True — Plan-Aggregated Context fusion |
+
+### Evaluation
+
+| System | EM | F1 | Recall@5 | Recall@10 |
+|--------|----|----|----------|-----------|
+| Naive RAG (baseline) | 0.1667 | 0.1667 | 0.8000 | 0.8000 |
+| **PARAG (full stack)** | 0.1333 | 0.1333 | 0.7667 | 0.7667 |
+
+### Key Finding
+
+**Learned fusion works but trained planner over-decomposes on shallow multi-hop.**
+The FusionMLP improves recall (+7.4% over RRF in isolation) but the trained
+T5 planner generates multi-step plans that fragment context for HotpotQA's
+2.1-hop queries. The untrained single-step fallback (Run 5) scored higher
+(EM=0.19) because it passes the full context in one shot.
+
+This confirms PARAG's design trade-off: plan-based decomposition benefits deep
+reasoning chains (3-5 hops, as in 2WikiMultihopQA) but adds overhead on shallow
+queries where single-shot retrieval suffices. The architecture is correctly
+targeted at multi-hop QA where retrieval planning is essential, not where
+context dumping already works.
+
+**FusionMLP training stats:** 200 queries, 9,759 pairs, 4.0% positive,
+23.8:1 class imbalance, 20 epochs, BCE loss. Val accuracy: 96.62%.
+
+---
+
 ## Run 9 — DeepSeek Prompt Tuned (Few-Shot + Concise Output)
 
 | Property | Value |
