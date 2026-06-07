@@ -42,6 +42,8 @@ class Planner(nn.Module):
             max_length=self.max_input_length,
             truncation=True,
         )
+        device = next(self.model.parameters()).device
+        inputs = {k: v.to(device) for k, v in inputs.items()}
         outputs = self.model.generate(
             **inputs,
             max_length=self.max_plan_length,
