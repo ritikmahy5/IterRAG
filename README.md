@@ -56,20 +56,24 @@ bash scripts/build_indexes.sh
 pytest tests/ -v
 ```
 
-### Run Baselines `[planned]`
+### Run Baselines
 
 ```bash
 # Standard single-shot RAG
-python -m src.pipeline.orchestrator experiment=baseline
+python -m src.pipeline.orchestrator hotpotqa baseline
 
-# Full PARAG pipeline
-python -m src.pipeline.orchestrator experiment=parag
+# Full PARAG pipeline (plan → retrieve → reason → synthesize)
+python -m src.pipeline.orchestrator hotpotqa parag
 ```
 
-### Train the Planner `[planned]`
+### Train the Planner
 
 ```bash
-python -m src.training.planner_trainer model=planner_t5 data=hotpotqa
+# Generate plan data (rule-based, no API needed)
+make generate-plans
+
+# Train T5 planner on plan data
+make train-planner
 ```
 
 ## Benchmarks
@@ -105,12 +109,20 @@ PARAG/
 ├── src/
 │   ├── models/
 │   │   ├── planner.py        `[done]` Learned neural planner
-│   │   └── fusion.py         `[done]` Fusion MLP for hybrid retrieval
-│   ├── data/                 `[planned]` Dataset loaders, preprocessing
-│   ├── retrieval/            `[planned]` Dense, sparse, hybrid retrieval
-│   ├── pipeline/             `[planned]` PARAG + baseline pipelines
-│   ├── training/             `[planned]` Training loops, losses
-│   └── evaluation/           `[planned]` Metrics, latency profiling
+│   │   ├── fusion.py         `[done]` Fusion MLP for hybrid retrieval
+│   │   └── generator.py      `[done]` LLM interface (OpenAI/Anthropic)
+│   ├── data/                 `[done]` Dataset loaders, preprocessing
+│   ├── retrieval/            `[done]` Dense, sparse, hybrid retrieval
+│   │   ├── dense.py           `[done]` FAISS dense retriever
+│   │   ├── sparse.py          `[done]` BM25 + TF-IDF sparse retriever
+│   │   ├── hybrid.py          `[done]` RRF/MLP/linear fusion
+│   │   └── indexing.py        `[done]` Corpus → chunks → indexes
+│   ├── pipeline/             `[done]` PARAG + baseline pipelines
+│   │   ├── baseline_pipeline.py  `[done]` Retrieve → generate
+│   │   ├── parag_pipeline.py     `[done]` Plan → step-retrieve → reason → synthesize
+│   │   └── orchestrator.py       `[done]` run_baseline() + run_parag()
+│   ├── training/             `[done]` Training loops, losses
+│   └── evaluation/           `[done]` Metrics, latency profiling
 ├── scripts/
 │   ├── download_data.sh      `[done]`
 │   └── build_indexes.sh      `[done]`
