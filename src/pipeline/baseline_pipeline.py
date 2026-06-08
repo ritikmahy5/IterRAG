@@ -36,7 +36,7 @@ class BaselinePipeline:
         retriever: DenseRetriever,
         generator: Generator,
         top_k: int = 10,
-        max_context_chars: int = 6000,
+        max_context_chars: int = 1200,
     ):
         self.retriever = retriever
         self.generator = generator

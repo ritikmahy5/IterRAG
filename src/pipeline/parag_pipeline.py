@@ -91,7 +91,7 @@ class ParagPipeline:
         max_plan_steps: int = 5,
         max_context_steps: int = 4,
         aggregate: bool = True,
-        max_context_chars: int = 6000,
+        max_context_chars: int = 1200,
         rerank_against_query: bool = True,
     ):
         self.planner = planner

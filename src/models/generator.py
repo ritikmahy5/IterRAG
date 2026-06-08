@@ -115,6 +115,9 @@ class Generator:
 
         if self._local_model is None:
             self._local_tokenizer = AutoTokenizer.from_pretrained(model_name)
+            # Keep the question (at the prompt tail) intact when truncation
+            # fires: drop tokens from the beginning of the context instead.
+            self._local_tokenizer.truncation_side = "left"
             self._local_model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
             self._local_model.to(device)
             self._local_model.eval()
