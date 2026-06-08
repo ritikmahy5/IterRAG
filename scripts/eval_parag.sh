@@ -25,9 +25,9 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(me
 from src.pipeline.orchestrator import run_baseline, run_parag
 
 print()
-print('--- BASELINE (flan-t5-base, 100 queries) ---')
+print('--- BASELINE (flan-t5-large, 100 queries) ---')
 b = run_baseline(dataset_name='hotpotqa', dev_path='data/hotpotqa/hotpot_dev_distractor_v1.json',
-                 generator_model='google/flan-t5-base', max_tokens=128, top_k=5, max_queries=100, output_dir='outputs')
+                 generator_model='google/flan-t5-large', max_tokens=128, top_k=5, max_queries=100, output_dir='outputs')
 print()
 delim = '=' * 55
 print(delim)
@@ -38,7 +38,7 @@ for k in ['em','f1','recall@5','recall@10']:
 print()
 print('--- PARAG FUSION (trained planner + learned fusion, 100 queries) ---')
 p = run_parag(dataset_name='hotpotqa', dev_path='data/hotpotqa/hotpot_dev_distractor_v1.json',
-              generator_model='google/flan-t5-base', planner_path='checkpoints/planner_h200/best',
+              generator_model='google/flan-t5-large', planner_path='checkpoints/planner_h200/best',
               max_tokens=128, top_k=5, max_plan_steps=5, max_queries=100, output_dir='outputs')
 print()
 print(delim)
