@@ -49,6 +49,7 @@ class TestParagPipeline:
     def mock_generator(self):
         gen = type("MockGen", (), {})()
         gen.generate = lambda prompt, system_prompt=None: "George Orwell, Motihari"
+        gen.telemetry = lambda: {}
         return gen
 
     @pytest.fixture

@@ -49,10 +49,16 @@ class PlanStep:
 - Returns top-k chunks with cosine similarity scores
 
 #### Sparse Retriever (`sparse.py`)
-- Toolkit: Pyserini (Python wrapper for Lucene)
-- Index: Lucene inverted index with BM25 scoring
+- Toolkit: Pyserini (Python wrapper for Lucene). **Fallback**: when Pyserini /
+  a JVM is not available in the environment, the retriever transparently falls
+  back to `sklearn.feature_extraction.text.TfidfVectorizer` (`max_features=10000`).
+  This is a scoring substitution — BM25 and TF-IDF rank documents differently;
+  cross-run comparisons should hold this constant. The active backend is logged
+  at index-build time.
+- Index: Lucene inverted index with BM25 scoring (or in-memory TF-IDF matrix in
+  the fallback path).
 - Same chunked corpus as dense retriever
-- Returns top-k chunks with BM25 scores
+- Returns top-k chunks with BM25 scores (or cosine-on-TF-IDF in the fallback path).
 
 #### Hybrid Orchestrator (`hybrid.py`)
 - Queries both dense and sparse retrievers with the same sub-query

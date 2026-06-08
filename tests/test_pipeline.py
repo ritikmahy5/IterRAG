@@ -21,11 +21,10 @@ class TestGenerator:
             result = gen.generate("prompt")
             assert result == "test"
 
-    def test_unknown_falls_back_to_openai(self):
+    def test_unknown_model_raises(self):
         gen = Generator(model="unknown-model")
-        with patch.object(gen, "_generate_openai", return_value="ok"):
-            result = gen.generate("prompt")
-            assert result == "ok"
+        with pytest.raises(ValueError, match="Unknown generator model"):
+            gen.generate("prompt")
 
     def test_system_prompt_passed(self):
         gen = Generator(model="gpt-3.5-turbo")

@@ -43,6 +43,26 @@ Retrieved information:
 Reasoning for this step (one paragraph):"""
 
 
+def _fit_context(parts: List[str], max_chars: int) -> str:
+    """Concatenate context parts in order until the char budget is hit.
+
+    Keeps complete parts; drops parts from the tail if budget is exceeded.
+    Joining with the same delimiter as before so prompts remain stable.
+    """
+    if max_chars <= 0:
+        return "\n\n".join(parts)
+    sep = "\n\n"
+    kept: List[str] = []
+    total = 0
+    for p in parts:
+        added = len(p) + (len(sep) if kept else 0)
+        if total + added > max_chars:
+            break
+        kept.append(p)
+        total += added
+    return sep.join(kept)
+
+
 SYNTHESIS_PROMPT = """Based on the following multi-step investigation, answer the question.
 Cite the source documents that support your answer.
 
@@ -71,6 +91,8 @@ class ParagPipeline:
         max_plan_steps: int = 5,
         max_context_steps: int = 4,
         aggregate: bool = True,
+        max_context_chars: int = 6000,
+        rerank_against_query: bool = True,
     ):
         self.planner = planner
         self.retriever = retriever
@@ -78,6 +100,34 @@ class ParagPipeline:
         self.max_plan_steps = max_plan_steps
         self.max_context_steps = max_context_steps
         self.aggregate = aggregate
+        self.max_context_chars = max_context_chars
+        self.rerank_against_query = rerank_against_query
+
+    def _rerank_against_question(
+        self, question: str, chunks: List[Dict]
+    ) -> List[Dict]:
+        """Reorder deduped chunks by cosine similarity to the original question.
+
+        Uses the dense retriever's encoder (which is normalize_embeddings=True,
+        so dot product = cosine). Mitigates lost-in-the-middle by pushing the
+        most relevant evidence to the prompt head.
+        """
+        if not chunks:
+            return chunks
+        dense = getattr(self.retriever, "dense", None)
+        encoder = getattr(dense, "model", None) if dense is not None else None
+        if encoder is None:
+            return chunks
+        texts = [c.get("text", "") or c.get("title", "") for c in chunks]
+        if not any(texts):
+            return chunks
+        embeddings = encoder.encode(
+            [question] + texts, normalize_embeddings=True, show_progress_bar=False
+        )
+        q_vec = embeddings[0]
+        scores = embeddings[1:] @ q_vec
+        order = sorted(range(len(chunks)), key=lambda i: -float(scores[i]))
+        return [chunks[i] for i in order]
 
     def run(
         self,
@@ -155,15 +205,15 @@ class ParagPipeline:
                 retrieved.append(cid)
                 deduped.append(r)
 
+            if self.rerank_against_query and self.aggregate:
+                deduped = self._rerank_against_question(question, deduped)
+
             if self.aggregate:
-                context_parts = []
-                for r in deduped:
-                    context_parts.append(
-                        f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
-                    )
-                context_text = "\n\n".join(
-                    context_parts[:self.max_context_steps * 3]
-                )
+                context_parts = [
+                    f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
+                    for r in deduped[:self.max_context_steps * 3]
+                ]
+                context_text = _fit_context(context_parts, self.max_context_chars)
                 prompt = FUSION_PROMPT.format(
                     all_context=context_text,
                     question=question,
@@ -180,10 +230,11 @@ class ParagPipeline:
                     f"Step {i + 1}: {r}"
                     for i, r in enumerate(reasoning_chain)
                 ) if reasoning_chain else "(no reasoning)"
-                context_text = "\n\n".join(
+                context_parts = [
                     f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
                     for r in all_retrieved[:self.max_context_steps * 3]
-                )
+                ]
+                context_text = _fit_context(context_parts, self.max_context_chars)
                 synthesis_prompt = SYNTHESIS_PROMPT.format(
                     question=question,
                     plan_summary=plan_summary,
@@ -218,6 +269,9 @@ class ParagPipeline:
             for r, g in zip(retrieved_doc_ids, gold_doc_ids)
         ]
         metrics["recall@10"] = sum(recalls10) / len(recalls10) if recalls10 else 0.0
+
+        for k, v in self.generator.telemetry().items():
+            metrics[f"gen_{k}"] = v
 
         latency = tracker.summary()
 

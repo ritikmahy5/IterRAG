@@ -1,7 +1,7 @@
 import logging
 import os
 import time
-from typing import Optional
+from typing import Dict, Optional
 
 import torch
 
@@ -10,33 +10,6 @@ logger = logging.getLogger(__name__)
 API_MAX_RETRIES = 4
 API_BACKOFF_BASE = 1.5
 API_TIMEOUT_SECONDS = 60.0
-
-
-def _call_with_retry(label: str, fn):
-    """Run a single API call with exponential backoff on transient errors.
-
-    Returns the call's return value on success, or '' if every retry failed —
-    callers should treat empty string as an error sentinel.
-    """
-    last_exc: Optional[BaseException] = None
-    for attempt in range(API_MAX_RETRIES):
-        try:
-            return fn()
-        except Exception as exc:
-            last_exc = exc
-            if attempt + 1 >= API_MAX_RETRIES:
-                break
-            delay = API_BACKOFF_BASE ** attempt
-            logger.warning(
-                "%s call failed (attempt %d/%d): %s — retrying in %.1fs",
-                label, attempt + 1, API_MAX_RETRIES, exc, delay,
-            )
-            time.sleep(delay)
-    logger.error(
-        "%s call exhausted retries; returning empty answer. Last error: %s",
-        label, last_exc,
-    )
-    return ""
 
 
 class Generator:
@@ -51,10 +24,51 @@ class Generator:
         self.temperature = temperature
         self._local_model = None
         self._local_tokenizer = None
+        self.stats: Dict[str, int] = {
+            "calls": 0,
+            "truncated_prompts": 0,
+            "max_prompt_chars": 0,
+            "api_failures": 0,
+        }
+
+    def telemetry(self) -> Dict[str, int]:
+        return dict(self.stats)
+
+    def _record_prompt(self, prompt: str, *, truncated: bool = False) -> None:
+        self.stats["calls"] += 1
+        if truncated:
+            self.stats["truncated_prompts"] += 1
+        if len(prompt) > self.stats["max_prompt_chars"]:
+            self.stats["max_prompt_chars"] = len(prompt)
+
+    def _call_api_with_retry(self, label: str, fn):
+        """Run an API call with exponential backoff. Returns '' if all retries
+        fail, and increments stats['api_failures'] in that case."""
+        last_exc: Optional[BaseException] = None
+        for attempt in range(API_MAX_RETRIES):
+            try:
+                return fn()
+            except Exception as exc:
+                last_exc = exc
+                if attempt + 1 >= API_MAX_RETRIES:
+                    break
+                delay = API_BACKOFF_BASE ** attempt
+                logger.warning(
+                    "%s call failed (attempt %d/%d): %s — retrying in %.1fs",
+                    label, attempt + 1, API_MAX_RETRIES, exc, delay,
+                )
+                time.sleep(delay)
+        self.stats["api_failures"] += 1
+        logger.error(
+            "%s call exhausted retries; returning empty answer. Last error: %s",
+            label, last_exc,
+        )
+        return ""
 
     def generate(
         self, prompt: str, system_prompt: Optional[str] = None
     ) -> str:
+        self._record_prompt(prompt)
         if self.model == "local":
             return self._generate_local(prompt, system_prompt)
         if self.model.startswith("deepseek"):
@@ -65,11 +79,11 @@ class Generator:
             return self._generate_anthropic(prompt, system_prompt)
         if "/" in self.model:
             return self._generate_huggingface(prompt, system_prompt)
-        logger.warning(
-            "Unknown model prefix '%s', trying OpenAI-compatible fallback",
-            self.model,
+        raise ValueError(
+            f"Unknown generator model: '{self.model}'. "
+            "Use 'local', a HuggingFace model id ('org/name'), or a recognized "
+            "API prefix ('gpt-', 'o1-', 'claude-', 'deepseek-')."
         )
-        return self._generate_openai(prompt, system_prompt)
 
     def _generate_local(
         self, prompt: str, system_prompt: Optional[str] = None
@@ -108,6 +122,17 @@ class Generator:
         full_prompt = prompt
         if system_prompt:
             full_prompt = f"{system_prompt}\n\n{prompt}"
+
+        raw_len = len(
+            self._local_tokenizer.encode(full_prompt, add_special_tokens=False)
+        )
+        was_truncated = raw_len > 512
+        if was_truncated:
+            self.stats["truncated_prompts"] += 1
+            logger.debug(
+                "Prompt truncated: %d tokens > 512 max for %s",
+                raw_len, model_name,
+            )
 
         inputs = self._local_tokenizer(
             full_prompt,
@@ -150,7 +175,7 @@ class Generator:
             )
             return response.choices[0].message.content.strip()
 
-        return _call_with_retry("OpenAI", _call)
+        return self._call_api_with_retry("OpenAI", _call)
 
     def _generate_deepseek(
         self, prompt: str, system_prompt: Optional[str] = None
@@ -176,7 +201,7 @@ class Generator:
             )
             return response.choices[0].message.content.strip()
 
-        return _call_with_retry("DeepSeek", _call)
+        return self._call_api_with_retry("DeepSeek", _call)
 
     def _generate_anthropic(
         self, prompt: str, system_prompt: Optional[str] = None
@@ -198,4 +223,4 @@ class Generator:
             )
             return response.content[0].text.strip()
 
-        return _call_with_retry("Anthropic", _call)
+        return self._call_api_with_retry("Anthropic", _call)

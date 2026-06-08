@@ -46,12 +46,21 @@ def build_fusion_training_data(
         dense_score_map = {r["chunk_id"]: float(s) for r, s in zip(d_results, d_scores)}
         sparse_score_map = {r["chunk_id"]: float(s) for r, s in zip(s_results, s_scores)}
 
+        # Match inference-time normalization (hybrid.py:_fuse_learned): per-query
+        # max-scaling on each side. Previously this trainer used global max
+        # across the whole training set, producing a train/inference distribution
+        # skew that silently degraded the learned fusion's actual ranking quality.
+        d_query_max = max(dense_score_map.values()) if dense_score_map else 1.0
+        s_query_max = max(sparse_score_map.values()) if sparse_score_map else 1.0
+        d_query_max = d_query_max or 1.0
+        s_query_max = s_query_max or 1.0
+
         all_ids = set(dense_score_map.keys()) | set(sparse_score_map.keys())
         for cid in all_ids:
             title = "__".join(cid.split("__")[:-1]) if "__" in cid else cid
             label = 1.0 if title in gold_titles else 0.0
-            d = dense_score_map.get(cid, 0.0)
-            s = sparse_score_map.get(cid, 0.0)
+            d = dense_score_map.get(cid, 0.0) / d_query_max
+            s = sparse_score_map.get(cid, 0.0) / s_query_max
             examples.append({"dense": d, "sparse": s, "label": label})
 
         if (idx + 1) % 100 == 0:
@@ -85,13 +94,11 @@ def train_fusion_mlp(
     logger.info("Loaded %d pairs (%d positive, %.1f%%). Class imbalance: %.1f:1",
                  len(data), pos, 100 * pos / len(data), neg / max(pos, 1))
 
+    # NOTE: examples are already per-query max-normalized in
+    # build_fusion_training_data so they match inference-time normalization in
+    # hybrid.py:_fuse_learned. Do not re-normalize globally here.
     X = np.array([[e["dense"], e["sparse"]] for e in data], dtype=np.float32)
     y = np.array([e["label"] for e in data], dtype=np.float32)
-
-    d_max = X[:, 0].max() or 1.0
-    s_max = X[:, 1].max() or 1.0
-    X[:, 0] /= d_max
-    X[:, 1] /= s_max
 
     split = int(len(X) * (1 - val_split))
     X_train, X_val = X[:split], X[split:]

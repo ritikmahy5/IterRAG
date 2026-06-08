@@ -36,10 +36,12 @@ class BaselinePipeline:
         retriever: DenseRetriever,
         generator: Generator,
         top_k: int = 10,
+        max_context_chars: int = 6000,
     ):
         self.retriever = retriever
         self.generator = generator
         self.top_k = top_k
+        self.max_context_chars = max_context_chars
 
     def run(
         self,
@@ -71,9 +73,11 @@ class BaselinePipeline:
             top_results = results[:self.top_k]
             retrieved = [r["chunk_id"] for r in top_results]
 
-            context_text = "\n\n".join(
+            from src.pipeline.parag_pipeline import _fit_context
+            context_parts = [
                 f"[{r['title']}] {r.get('text', '')}" for r in top_results
-            )
+            ]
+            context_text = _fit_context(context_parts, self.max_context_chars)
 
             prompt = RAG_PROMPT.format(
                 context=context_text, question=question
@@ -102,6 +106,9 @@ class BaselinePipeline:
 
         recalls10 = [recall_at_k(r, g, 10) for r, g in zip(retrieved_doc_ids, gold_doc_ids)]
         metrics["recall@10"] = sum(recalls10) / len(recalls10) if recalls10 else 0.0
+
+        for k, v in self.generator.telemetry().items():
+            metrics[f"gen_{k}"] = v
 
         latency = tracker.summary()
 

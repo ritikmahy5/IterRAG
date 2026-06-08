@@ -4,7 +4,7 @@ from typing import List, Literal
 
 import torch
 import torch.nn as nn
-from transformers import T5ForConditionalGeneration, T5Tokenizer
+from transformers import AutoTokenizer, T5ForConditionalGeneration
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +29,10 @@ class Planner(nn.Module):
         self.max_input_length = max_input_length
         self.max_plan_length = max_plan_length
         self.max_plan_steps = max_plan_steps
-        self.tokenizer = T5Tokenizer.from_pretrained(backbone)
+        self.tokenizer = AutoTokenizer.from_pretrained(backbone)
         self.model = T5ForConditionalGeneration.from_pretrained(backbone)
+        if hasattr(self.model.config, "tie_word_embeddings"):
+            self.model.config.tie_word_embeddings = False
 
     def forward(self, input_ids: torch.Tensor, **kwargs):
         return self.model(input_ids=input_ids, **kwargs)

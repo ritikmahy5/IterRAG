@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -51,11 +53,21 @@ class Reporter:
             "metrics": metrics,
             "latency": latency,
         }
-        output_path = (
+        run_id = os.environ.get("SLURM_JOB_ID") or datetime.now().strftime(
+            "%Y%m%dT%H%M%S"
+        )
+        timestamped_path = (
+            self.output_dir
+            / f"{experiment_name}_{dataset_name}_{run_id}.json"
+        )
+        with open(timestamped_path, "w") as f:
+            json.dump(result, f, indent=2)
+
+        latest_path = (
             self.output_dir
             / f"{experiment_name}_{dataset_name}_results.json"
         )
-        with open(output_path, "w") as f:
+        with open(latest_path, "w") as f:
             json.dump(result, f, indent=2)
 
         return report

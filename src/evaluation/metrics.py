@@ -34,17 +34,26 @@ def f1_score(prediction: str, ground_truth: str) -> float:
     return 2 * precision * recall / (precision + recall)
 
 
+_CHUNK_SUFFIX_RE = re.compile(r"__\d+$")
+
+
+def chunk_id_to_title(chunk_id: str) -> str:
+    """Strip the trailing `__<n>` chunk-index suffix added by TextChunker.
+
+    Idempotent: applying twice yields the same result. Titles without a
+    suffix pass through unchanged.
+    """
+    return _CHUNK_SUFFIX_RE.sub("", chunk_id)
+
+
 def recall_at_k(
     retrieved_doc_ids: List[str], gold_doc_ids: List[str], k: int
 ) -> float:
     if not gold_doc_ids:
         return 0.0
 
-    def _normalize(chunk_id: str) -> str:
-        return re.sub(r"__\d+$", "", chunk_id)
-
-    top_k = set(_normalize(cid) for cid in retrieved_doc_ids[:k])
-    gold = set(_normalize(cid) for cid in gold_doc_ids)
+    top_k = {chunk_id_to_title(cid) for cid in retrieved_doc_ids[:k]}
+    gold = {chunk_id_to_title(cid) for cid in gold_doc_ids}
     return len(top_k & gold) / len(gold)
 
 
@@ -65,11 +74,17 @@ class LatencyTracker:
     def summary(self) -> Dict[str, Dict[str, float]]:
         result = {}
         for phase, times in self.timings.items():
+            if not times:
+                result[phase] = {"mean": 0.0, "p50": 0.0, "p95": 0.0, "total": 0.0}
+                continue
             sorted_times = sorted(times)
+            n = len(sorted_times)
+            p50_idx = min(n // 2, n - 1)
+            p95_idx = min(int(n * 0.95), n - 1)
             result[phase] = {
-                "mean": sum(times) / len(times) if times else 0.0,
-                "p50": sorted_times[len(sorted_times) // 2] if times else 0.0,
-                "p95": sorted_times[int(len(sorted_times) * 0.95)] if times else 0.0,
+                "mean": sum(times) / n,
+                "p50": sorted_times[p50_idx],
+                "p95": sorted_times[p95_idx],
                 "total": sum(times),
             }
         return result
@@ -93,7 +108,10 @@ def evaluate_answers(
 ) -> Dict[str, float]:
     em_scores = []
     f1_scores = []
+    empty_pred = 0
     for pred, gold in zip(predictions, ground_truths):
+        if not (pred or "").strip():
+            empty_pred += 1
         em_scores.append(exact_match(pred, gold))
         f1_scores.append(f1_score(pred, gold))
 
@@ -102,4 +120,6 @@ def evaluate_answers(
         "em": sum(em_scores) / n if n else 0.0,
         "f1": sum(f1_scores) / n if n else 0.0,
         "count": n,
+        "empty_pred": empty_pred,
+        "empty_pred_rate": empty_pred / n if n else 0.0,
     }

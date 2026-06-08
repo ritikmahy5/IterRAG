@@ -76,6 +76,18 @@ class TestRecallAtK:
     def test_empty_both(self):
         assert recall_at_k([], [], k=5) == 0.0
 
+    def test_strips_chunk_suffix(self):
+        """Retrieved chunk_ids carry __N suffix; gold titles don't."""
+        retrieved = ["TitleA__0", "TitleA__1", "TitleB__0"]
+        gold = ["TitleA", "TitleC"]
+        assert recall_at_k(retrieved, gold, k=3) == 0.5
+
+    def test_multi_chunk_same_title_counts_once(self):
+        """Three chunks of the same gold title still only contribute 1."""
+        retrieved = ["TitleA__0", "TitleA__1", "TitleA__2"]
+        gold = ["TitleA", "TitleB"]
+        assert recall_at_k(retrieved, gold, k=3) == 0.5
+
 
 class TestSupportingFactsEM:
     def test_exact_match(self):
