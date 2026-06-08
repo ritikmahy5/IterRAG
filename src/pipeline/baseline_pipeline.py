@@ -68,17 +68,12 @@ class BaselinePipeline:
                 _, _, results = self.retriever.search(question)
             tracker.record("retrieval", t.elapsed)
 
-            retrieved = [r["chunk_id"] for r in results[:self.top_k]]
+            top_results = results[:self.top_k]
+            retrieved = [r["chunk_id"] for r in top_results]
 
-            context_parts = []
-            for r in retrieved:
-                for doc in self.retriever.doc_metadata:
-                    if doc["chunk_id"] == r:
-                        context_parts.append(
-                            f"[{doc['title']}] {doc.get('text', '')}"
-                        )
-                        break
-            context_text = "\n\n".join(context_parts[:self.top_k])
+            context_text = "\n\n".join(
+                f"[{r['title']}] {r.get('text', '')}" for r in top_results
+            )
 
             prompt = RAG_PROMPT.format(
                 context=context_text, question=question

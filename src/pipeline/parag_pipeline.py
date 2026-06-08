@@ -4,7 +4,7 @@ from typing import Any, Dict, List
 from src.evaluation.metrics import LatencyTracker, evaluate_answers, recall_at_k
 from src.evaluation.reporter import Reporter
 from src.models.generator import Generator
-from src.models.planner import Planner
+from src.models.planner import PlanStep, Planner
 from src.retrieval.hybrid import HybridRetriever
 
 logger = logging.getLogger(__name__)
@@ -103,7 +103,18 @@ class ParagPipeline:
 
             with LatencyTracker.timer() as t:
                 plan_text = self.planner.generate_plan(question)
-                plan_steps = self.planner.parse_plan(plan_text)
+                try:
+                    plan_steps = self.planner.parse_plan(plan_text)
+                except ValueError as exc:
+                    logger.warning(
+                        "parse_plan failed (%s); falling back to single-step plan",
+                        exc,
+                    )
+                    plan_steps = [PlanStep(
+                        sub_query=question,
+                        retriever_type="hybrid",
+                        fusion_weight=0.5,
+                    )]
             tracker.record("planning", t.elapsed)
 
             all_retrieved: List[Dict] = []
@@ -133,17 +144,16 @@ class ParagPipeline:
                     tracker.record("reasoning", t.elapsed)
                     reasoning_chain.append(reasoning)
 
-            retrieved = []
-            seen_titles = set()
-            deduped = []
+            retrieved: List[str] = []
+            seen_chunk_ids: set[str] = set()
+            deduped: List[Dict] = []
             for r in all_retrieved:
                 cid = r.get("chunk_id", "")
-                title = r.get("title", "")
-                if cid and cid not in retrieved:
-                    retrieved.append(cid)
-                if title and title not in seen_titles:
-                    seen_titles.add(title)
-                    deduped.append(r)
+                if not cid or cid in seen_chunk_ids:
+                    continue
+                seen_chunk_ids.add(cid)
+                retrieved.append(cid)
+                deduped.append(r)
 
             if self.aggregate:
                 context_parts = []

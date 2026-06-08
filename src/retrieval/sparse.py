@@ -42,7 +42,7 @@ class SparseRetriever:
         index_dir: Optional[str] = None,
     ):
         self.doc_metadata = [
-            {"title": c["title"], "chunk_id": c["chunk_id"]}
+            {"title": c["title"], "chunk_id": c["chunk_id"], "text": c["text"]}
             for c in chunks
         ]
 

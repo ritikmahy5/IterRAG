@@ -103,6 +103,7 @@ def run_parag(
     max_context_steps: int = 4,
     max_queries: int = 100,
     output_dir: str = "outputs",
+    aggregate: bool = True,
 ) -> Dict[str, Any]:
     logger.info("PARAG: %s (max %d queries)", dataset_name, max_queries)
 
@@ -141,11 +142,15 @@ def run_parag(
     logger.info("Creating hybrid retriever...")
     fusion_type = "rrf"
     fusion_model = None
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     fusion_path = Path("checkpoints/fusion/fusion_mlp.pt")
     if fusion_path.exists():
-        logger.info("Loading trained fusion model: %s", fusion_path)
+        logger.info("Loading trained fusion model: %s -> %s", fusion_path, device)
         fusion_model = FusionMLP(hidden_dim=64)
-        fusion_model.load_state_dict(torch.load(fusion_path, map_location="cpu"))
+        fusion_model.load_state_dict(
+            torch.load(fusion_path, map_location=device, weights_only=True)
+        )
+        fusion_model.to(device)
         fusion_model.eval()
         fusion_type = "learned"
     retriever = HybridRetriever(
@@ -161,7 +166,6 @@ def run_parag(
         backbone=planner_path,
         max_plan_steps=max_plan_steps,
     )
-    device = "cuda" if torch.cuda.is_available() else "cpu"
     planner.model.to(device)
     logger.info("Planner on %s", device)
 
@@ -179,7 +183,7 @@ def run_parag(
         generator=generator,
         max_plan_steps=max_plan_steps,
         max_context_steps=max_context_steps,
-        aggregate=True,
+        aggregate=aggregate,
     )
 
     return pipeline.run(

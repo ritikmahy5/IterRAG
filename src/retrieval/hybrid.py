@@ -123,10 +123,12 @@ class HybridRetriever:
             s = all_sparse.get(cid, 0.0) / (sparse_max or 1.0)
             scores_norm.append([d, s])
 
+        device = next(self.fusion_model.parameters()).device
         with torch.no_grad():
-            fused = self.fusion_model(
-                torch.tensor(scores_norm, dtype=torch.float32)
-            ).squeeze(-1).numpy()
+            scores_tensor = torch.tensor(
+                scores_norm, dtype=torch.float32, device=device
+            )
+            fused = self.fusion_model(scores_tensor).squeeze(-1).cpu().numpy()
 
         ranked = sorted(
             zip(all_ids, fused), key=lambda x: x[1], reverse=True

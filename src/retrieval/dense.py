@@ -32,7 +32,7 @@ class DenseRetriever:
     ):
         texts = [chunk["text"] for chunk in chunks]
         self.doc_metadata = [
-            {"title": c["title"], "chunk_id": c["chunk_id"]}
+            {"title": c["title"], "chunk_id": c["chunk_id"], "text": c["text"]}
             for c in chunks
         ]
 

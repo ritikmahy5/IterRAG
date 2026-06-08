@@ -14,3 +14,7 @@ build/
 .DS_Store
 *.log
 checkpoints/
+
+# Local-only review/scratch notes (never committed)
+*.local.md
+*.local.txt

@@ -29,6 +29,14 @@ class TestDenseRetriever:
         assert len(results) > 0
         assert all(isinstance(r["chunk_id"], str) for r in results)
 
+    def test_search_results_preserve_text(self):
+        retriever = DenseRetriever(index_type="Flat", top_k=3)
+        retriever.build_index(CHUNKS)
+        _, _, results = retriever.search("capital of France")
+        assert all(r.get("text") for r in results), (
+            "DenseRetriever results must carry non-empty text content"
+        )
+
     def test_search_before_build_raises(self):
         retriever = DenseRetriever()
         with pytest.raises(RuntimeError, match="not built"):
@@ -47,6 +55,14 @@ class TestSparseRetriever:
         retriever.build_index(CHUNKS)
         scores, indices, results = retriever.search("capital France")
         assert len(results) <= 3
+
+    def test_search_results_preserve_text(self):
+        retriever = SparseRetriever(top_k=3)
+        retriever.build_index(CHUNKS)
+        _, _, results = retriever.search("capital France")
+        assert all(r.get("text") for r in results), (
+            "SparseRetriever results must carry non-empty text content"
+        )
 
     def test_top_k_respected(self):
         retriever = SparseRetriever(top_k=2)
