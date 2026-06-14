@@ -54,6 +54,42 @@ Reproduce: `python3 scripts/run_ablation.py 500 Qwen/Qwen2.5-7B-Instruct 4000 ch
 Raw: `outputs/ablation_{hotpotqa,2wikimultihop}_Qwen2.5-7B-Instruct_500q.json`,
 `outputs/eval_{hotpotqa,2wikimultihop}_Llama-3.1-8B-Instruct_200q.json`.
 
+### Error analysis — *where* PARAG helps (Qwen-7B, N=200, per-example F1 delta)
+
+A win/loss is a per-example F1 change > 0.05. The gain is not uniform — it concentrates
+in **multi-entity (comparison) questions** and **deeper hop counts**, and is flat-to-negative
+on single-chain questions where one good retrieval already suffices.
+
+**By hop count (2WikiMultihopQA):**
+
+| Hops | n | win / tie / loss | Baseline F1 → PARAG F1 |
+|------|---|------------------|------------------------|
+| 2 | 160 | 22 / 128 / 10 | 0.270 → 0.326 (**+0.056**) |
+| 4 | 40 | 10 / 27 / 3 | 0.383 → 0.558 (**+0.175**) |
+
+The 4-hop gain is ~3× the 2-hop gain — direct per-example evidence that the advantage
+**scales with reasoning depth**.
+
+**By question type (consistent across both datasets):**
+
+| Type | Dataset | Baseline F1 → PARAG F1 |
+|------|---------|------------------------|
+| comparison | HotpotQA | 0.424 → **0.694** (+0.27) |
+| comparison | 2Wiki | 0.438 → **0.651** (+0.21) |
+| bridge_comparison | 2Wiki | 0.383 → **0.558** (+0.175) |
+| inference | 2Wiki | 0.378 → 0.428 (+0.05) |
+| bridge | HotpotQA | 0.442 → 0.480 (+0.04) |
+| compositional | 2Wiki | 0.155 → 0.128 (**−0.027**) |
+
+**Mechanism.** Comparison / multi-entity questions need evidence about *two or more*
+entities — multi-query retrieval gathers all of it, and the baseline often returns
+"cannot answer." Single-chain questions (bridge, compositional) need one good hop;
+there PARAG's extra retrieved context can introduce a distractor and *lower* F1 (most
+PARAG losses are bridge/compositional where the baseline was already correct). This is
+the same mechanism behind the Llama HotpotQA regression above.
+
+Reproduce: `python3 scripts/error_analysis.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner_h200/best <dataset>`.
+
 ---
 
 ## Historical runs (pre-fix — superseded)
