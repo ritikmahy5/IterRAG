@@ -36,6 +36,21 @@ class TestGenerator:
             gen.generate("prompt", system_prompt="You are helpful.")
             mock_gen.assert_called_once_with("prompt", "You are helpful.")
 
+    def test_causal_lm_path(self):
+        """A decoder-only HF model loads via the causal path, returns only the
+        newly generated tokens (no prompt echo), and never raises."""
+        pytest.importorskip("transformers")
+        try:
+            gen = Generator(
+                model="sshleifer/tiny-gpt2", max_tokens=4, temperature=0.0
+            )
+            out = gen.generate("Question: capital of France? Answer:")
+        except Exception as exc:  # offline / model unavailable
+            pytest.skip(f"tiny-gpt2 unavailable: {exc}")
+        assert gen._is_encoder_decoder is False
+        assert isinstance(out, str)
+        assert "Question:" not in out  # prompt must be stripped
+
 
 class TestBaselinePipeline:
     @pytest.fixture

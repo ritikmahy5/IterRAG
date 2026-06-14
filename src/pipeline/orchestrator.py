@@ -34,6 +34,7 @@ def run_baseline(
     top_k: int = 10,
     max_queries: int = 100,
     output_dir: str = "outputs",
+    max_context_chars: int = 1200,
 ) -> Dict[str, Any]:
     logger.info("Baseline: %s (max %d queries)", dataset_name, max_queries)
 
@@ -80,6 +81,7 @@ def run_baseline(
         retriever=retriever,
         generator=generator,
         top_k=top_k,
+        max_context_chars=max_context_chars,
     )
 
     return pipeline.run(
@@ -104,6 +106,7 @@ def run_parag(
     max_queries: int = 100,
     output_dir: str = "outputs",
     aggregate: bool = True,
+    max_context_chars: int = 1200,
 ) -> Dict[str, Any]:
     logger.info("PARAG: %s (max %d queries)", dataset_name, max_queries)
 
@@ -184,6 +187,7 @@ def run_parag(
         max_plan_steps=max_plan_steps,
         max_context_steps=max_context_steps,
         aggregate=aggregate,
+        max_context_chars=max_context_chars,
     )
 
     return pipeline.run(

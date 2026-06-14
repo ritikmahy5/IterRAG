@@ -1,5 +1,37 @@
 # PARAG Benchmark Results
 
+## ✅ Verified results (post-fix, June 2026)
+
+These are the numbers to cite. Both pipelines were re-run end-to-end **after** the
+critical retrieval/context fixes (chunk `text` was previously dropped at index time,
+so the LLM saw title-only context). Single generator, same config for baseline and
+PARAG, N=200 dev queries, Qwen2.5-7B-Instruct on a V100-32GB (Northeastern HPC), no API.
+
+| Dataset | Avg hops | Base EM | PARAG EM | Base F1 | PARAG F1 | R@5 (b/p) | PARAG wall |
+|---------|----------|---------|----------|---------|----------|-----------|------------|
+| HotpotQA (distractor) | 2.1 | 0.360 | **0.405** | 0.439 | **0.515** | 0.735 / 0.720 | 213 s |
+| 2WikiMultihopQA | 2.4 | 0.250 | **0.325** | 0.293 | **0.380** | 0.641 / 0.627 | 208 s |
+
+- PARAG > baseline on **EM and F1 for both datasets**; relative F1 gain +17% (HotpotQA),
+  +30% (2Wiki) — the advantage **grows with reasoning depth**.
+- F1 > EM (proper partial credit) confirms the metric is sound — earlier runs where
+  F1 == EM were an artifact of weak flan-t5 generators collapsing to single-token yes/no.
+- Retrieval recall is ~equal (PARAG slightly lower from multi-step dedup); the answer-quality
+  gain comes from plan-aggregated context, not better recall.
+- Cost: PARAG ~2.5× baseline wall time (planner ~0.66 s/query + per-step retrieval).
+
+Reproduce: `python3 scripts/run_eval_local.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner/final <dataset>`.
+Raw summaries: `outputs/eval_hotpotqa_Qwen2.5-7B-Instruct_200q.json`, `outputs/eval_2wikimultihop_Qwen2.5-7B-Instruct_200q.json`.
+
+---
+
+## Historical runs (pre-fix — superseded)
+
+> ⚠️ The 10 runs below predate the retriever-`text` fix and several others. Many used
+> title-only context (parametric knowledge, not retrieval) and/or different generators
+> and query counts per row, so they are **not** apples-to-apples and **overstate** the
+> gap. Kept for provenance only; cite the verified table above.
+
 **10 experiments across 3 datasets, 3 generator scales, 3 fusion strategies, and 2 planning modes.**
 
 All runs on HotpotQA distractor (90,447 train / 7,405 validation) unless noted otherwise.

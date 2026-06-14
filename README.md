@@ -31,21 +31,31 @@ Query → [T5 Planner] → [(sub_q, ret_type, fusion_w), ...]
 - **Hybrid retrieval** — Dense FAISS + sparse BM25 with learned FusionMLP (96.6% val acc)
 - **Plan-Aggregated Context** — All retrieved docs flattened; no step-by-step fragmentation
 - **Multi-dataset evaluated** — HotpotQA (2.1 hops) and 2WikiMultihopQA (2.4 hops, 12K dev)
-- **Multi-scale generators** — flan-t5-small (77M), flan-t5-base (250M), deepseek-chat (GPT-4-class)
+- **Pluggable generators** — local HuggingFace seq2seq (flan-t5) **and decoder-only instruct LMs** (Qwen2.5, Llama-3.1, gemma-2, ... via chat templates), plus OpenAI / Anthropic / DeepSeek APIs
 
 ## Benchmarks
 
-10 runs across 3 datasets, 3 generator scales. Full history in `results/RESULTS.md`.
+**Verified results** — single generator (Qwen2.5-7B-Instruct), N=200 dev queries,
+re-run end-to-end *after* the retrieval/context fixes described below. Local model
+on a V100-32GB, no API. Reproduce with `scripts/run_eval_local.py`.
 
-| Run | Generator | Dataset | Baseline EM | PARAG EM | Baseline F1 | PARAG F1 |
-|-----|-----------|---------|-------------|----------|-------------|----------|
-| 9 ★ | DeepSeek (tuned) | HotpotQA | 0.2000 | **0.3667** | 0.2357 | **0.5781** |
-| 8 ★ | DeepSeek | 2WikiMultihopQA | 0.0000 | **0.1000** | 0.0048 | **0.1525** |
-| 5 ★ | flan-t5-base | HotpotQA | 0.1500 | **0.1900** | 0.1897 | **0.2713** |
-| 1 | flan-t5-small | HotpotQA (synth) | 0.0000 | 0.0000 | 0.0000 | **0.1623** |
+| Dataset | Avg hops | Baseline EM | PARAG EM | Baseline F1 | PARAG F1 | F1 gain |
+|---------|----------|-------------|----------|-------------|----------|---------|
+| HotpotQA (distractor) | 2.1 | 0.360 | **0.405** | 0.439 | **0.515** | +17% |
+| 2WikiMultihopQA | 2.4 | 0.250 | **0.325** | 0.293 | **0.380** | +30% |
 
-PARAG F1 beats baseline in **all 10 runs.** Advantage grows with reasoning depth —
-largest on 2WikiMultihopQA (31.8x F1) where baseline gets near-zero.
+PARAG beats the single-shot baseline on **both EM and F1 on both datasets**, and the
+relative advantage **grows with reasoning depth** (larger gain on the deeper
+2WikiMultihopQA). Qualitatively, the single-shot baseline returns "cannot answer"
+on chains it can't decompose; PARAG's plan-aggregated context resolves them. The
+cost is latency: PARAG runs ~2.5× the baseline wall time (planner + per-step retrieval).
+
+> **Honesty note.** Earlier headline numbers (see `results/RESULTS.md` history) were
+> measured before a fix to a retriever bug that dropped chunk `text`, so the LLM saw
+> title-only context — those figures reflected parametric knowledge, not retrieval, and
+> are superseded by the table above. The metric code was always correct: with a weak
+> generator (flan-t5) answers collapse to single-token yes/no, making F1 numerically
+> equal EM; a capable generator separates them (F1 > EM) as shown.
 
 ## Quick Start
 
@@ -57,11 +67,20 @@ pip install -r requirements.txt
 # Download HotpotQA (90K train, 7.4K dev)
 python3 -c "from datasets import load_dataset; ..."
 
-# Run baseline (single-shot RAG)
-python3 -c "from src.pipeline.orchestrator import run_baseline; run_baseline(dataset_name='hotpotqa', generator_model='google/flan-t5-base')"
+# Reproduce the verified benchmark: baseline vs PARAG, side by side.
+# Args: N_QUERIES  GENERATOR  MAX_CTX_CHARS  PLANNER  [DATASET]  [DEV_PATH]
+python3 scripts/run_eval_local.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner/final hotpotqa
+python3 scripts/run_eval_local.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner/final 2wikimultihop
 
-# Run PARAG (plan → retrieve → aggregate → generate)
-python3 -c "from src.pipeline.orchestrator import run_parag; run_parag(dataset_name='hotpotqa', planner_path='checkpoints/planner/epoch_1', generator_model='google/flan-t5-base')"
+# Or call the pipelines directly (any HF model id works as the generator):
+python3 -c "from src.pipeline.orchestrator import run_baseline; run_baseline(dataset_name='hotpotqa', generator_model='Qwen/Qwen2.5-7B-Instruct', max_context_chars=4000)"
+python3 -c "from src.pipeline.orchestrator import run_parag; run_parag(dataset_name='hotpotqa', planner_path='checkpoints/planner/final', generator_model='Qwen/Qwen2.5-7B-Instruct', max_context_chars=4000)"
+```
+
+On the Northeastern HPC cluster, submit as a batch job (auto-selects a free GPU):
+
+```bash
+sbatch --gres=gpu:v100-sxm2:1 scripts/eval_qwen_h200.sh 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner_h200/best hotpotqa
 ```
 
 ### Training (Cluster — H200 GPU)

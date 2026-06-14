@@ -24,6 +24,9 @@ class Generator:
         self.temperature = temperature
         self._local_model = None
         self._local_tokenizer = None
+        self._is_encoder_decoder = True
+        self._local_device = "cpu"
+        self._max_input_tokens = 512
         self.stats: Dict[str, int] = {
             "calls": 0,
             "truncated_prompts": 0,
@@ -103,56 +106,114 @@ class Generator:
             system_prompt=system_prompt,
         )
 
+    def _load_hf_model(self, model_name: str) -> None:
+        """Lazily load an HF model + tokenizer, auto-detecting whether it is an
+        encoder-decoder (T5) or a decoder-only causal LM (Qwen/Llama/Mistral/...).
+
+        The two families need different model classes, input formatting (chat
+        template for instruct causal LMs), context budgets, and output decoding,
+        so the architecture is resolved once from the config and cached on self.
+        """
+        from transformers import (
+            AutoConfig,
+            AutoModelForCausalLM,
+            AutoModelForSeq2SeqLM,
+            AutoTokenizer,
+        )
+
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        config = AutoConfig.from_pretrained(model_name)
+        self._is_encoder_decoder = bool(getattr(config, "is_encoder_decoder", False))
+
+        tokenizer = AutoTokenizer.from_pretrained(model_name)
+        # Keep the question (at the prompt tail) intact when truncation fires:
+        # drop tokens from the beginning of the context instead.
+        tokenizer.truncation_side = "left"
+
+        if self._is_encoder_decoder:
+            self._max_input_tokens = 512
+            model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
+        else:
+            if tokenizer.pad_token_id is None:
+                tokenizer.pad_token = tokenizer.eos_token
+            # Cap the input budget at the model's positional limit (fallback
+            # 4096); our retrieval context is small so this rarely binds.
+            max_pos = getattr(config, "max_position_embeddings", None) or 4096
+            self._max_input_tokens = min(int(max_pos), 4096)
+            # fp16 for GPU inference: hardware-supported on Volta(V100)/Turing(T4)
+            # /Ampere/Hopper alike, unlike bf16 which only Ampere+ accelerate.
+            dtype = torch.float16 if device == "cuda" else torch.float32
+            model = AutoModelForCausalLM.from_pretrained(model_name, dtype=dtype)
+
+        model.to(device)
+        model.eval()
+        self._local_tokenizer = tokenizer
+        self._local_model = model
+        self._local_device = device
+
+    def _build_hf_inputs(self, prompt: str, system_prompt: Optional[str]):
+        """Format the prompt for the loaded model and return tokenized inputs
+        plus the untruncated token length (for truncation telemetry)."""
+        tokenizer = self._local_tokenizer
+        if self._is_encoder_decoder:
+            text = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+        elif getattr(tokenizer, "chat_template", None):
+            messages = []
+            if system_prompt:
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": prompt})
+            text = tokenizer.apply_chat_template(
+                messages, add_generation_prompt=True, tokenize=False
+            )
+        else:
+            # Base causal LM with no chat template: feed the raw prompt.
+            text = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+
+        raw_len = len(tokenizer.encode(text, add_special_tokens=False))
+        inputs = tokenizer(
+            text,
+            return_tensors="pt",
+            max_length=self._max_input_tokens,
+            truncation=True,
+        )
+        return inputs, raw_len
+
     def _generate_hf_inner(
         self,
         model_name: str,
         prompt: str,
         system_prompt: Optional[str] = None,
     ) -> str:
-        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-
         if self._local_model is None:
-            self._local_tokenizer = AutoTokenizer.from_pretrained(model_name)
-            # Keep the question (at the prompt tail) intact when truncation
-            # fires: drop tokens from the beginning of the context instead.
-            self._local_tokenizer.truncation_side = "left"
-            self._local_model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
-            self._local_model.to(device)
-            self._local_model.eval()
+            self._load_hf_model(model_name)
 
-        full_prompt = prompt
-        if system_prompt:
-            full_prompt = f"{system_prompt}\n\n{prompt}"
-
-        raw_len = len(
-            self._local_tokenizer.encode(full_prompt, add_special_tokens=False)
-        )
-        was_truncated = raw_len > 512
-        if was_truncated:
+        inputs, raw_len = self._build_hf_inputs(prompt, system_prompt)
+        if raw_len > self._max_input_tokens:
             self.stats["truncated_prompts"] += 1
             logger.debug(
-                "Prompt truncated: %d tokens > 512 max for %s",
-                raw_len, model_name,
+                "Prompt truncated: %d tokens > %d max for %s",
+                raw_len, self._max_input_tokens, model_name,
             )
 
-        inputs = self._local_tokenizer(
-            full_prompt,
-            return_tensors="pt",
-            max_length=512,
-            truncation=True,
-        )
-        inputs = {k: v.to(device) for k, v in inputs.items()}
+        inputs = {k: v.to(self._local_device) for k, v in inputs.items()}
+        gen_kwargs: Dict[str, object] = {
+            "max_new_tokens": self.max_tokens,
+            "do_sample": self.temperature > 0,
+            "pad_token_id": self._local_tokenizer.pad_token_id,
+        }
+        if self.temperature > 0:
+            gen_kwargs["temperature"] = self.temperature
+
         with torch.no_grad():
-            outputs = self._local_model.generate(
-                **inputs,
-                max_new_tokens=self.max_tokens,
-                temperature=self.temperature if self.temperature > 0 else 1.0,
-                do_sample=self.temperature > 0,
-            )
+            outputs = self._local_model.generate(**inputs, **gen_kwargs)
+
+        if self._is_encoder_decoder:
+            generated = outputs[0]
+        else:
+            # Decoder-only models echo the prompt; keep only new tokens.
+            generated = outputs[0][inputs["input_ids"].shape[1]:]
         return self._local_tokenizer.decode(
-            outputs[0], skip_special_tokens=True
+            generated, skip_special_tokens=True
         ).strip()
 
     def _generate_openai(
