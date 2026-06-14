@@ -107,7 +107,7 @@ def run_parag(
     output_dir: str = "outputs",
     aggregate: bool = True,
     max_context_chars: int = 1200,
-    fusion: str = "auto",
+    fusion: str = "rrf",
 ) -> Dict[str, Any]:
     logger.info("PARAG: %s (max %d queries)", dataset_name, max_queries)
 
@@ -148,8 +148,10 @@ def run_parag(
     device = "cuda" if torch.cuda.is_available() else "cpu"
     fusion_path = Path("checkpoints/fusion/fusion_mlp.pt")
 
-    # Resolve the fusion strategy. "auto" = learned if a checkpoint exists,
-    # else RRF. Explicit values ("learned"/"rrf"/"dense") force an ablation.
+    # Resolve the fusion strategy. RRF is the default: the N=500 ablation showed
+    # it beats the learned FusionMLP on both downstream F1 and Recall@5, so the
+    # learned path is now opt-in. "auto" = learned if a checkpoint exists, else
+    # RRF. Explicit "learned"/"rrf"/"dense" force a specific strategy.
     if fusion == "auto":
         fusion_type = "learned" if fusion_path.exists() else "rrf"
     elif fusion in ("learned", "rrf", "dense"):
