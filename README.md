@@ -151,6 +151,11 @@ make test            # 98 tests
 # Override any knob: make eval N=500 DATASET=2wikimultihop GEN=meta-llama/Llama-3.1-8B-Instruct
 ```
 
+> **Model access.** The headline generator **Qwen2.5-7B-Instruct is ungated** — the main
+> results reproduce with no Hugging Face token. The secondary `Llama-3.1-8B-Instruct` run is
+> **gated**: accept its license and `huggingface-cli login` (or set `HF_TOKEN`) before that one.
+> No token is committed to this repo.
+
 ## License
 
 MIT
