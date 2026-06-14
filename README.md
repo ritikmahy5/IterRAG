@@ -94,8 +94,8 @@ git clone https://github.com/ritikmahy5/PARAG.git
 cd PARAG
 pip install -r requirements.txt
 
-# Download HotpotQA (90K train, 7.4K dev)
-python3 -c "from datasets import load_dataset; ..."
+# Download HotpotQA (90K train, 7.4K dev) into data/
+make data            # or: python3 scripts/download_data_hf.py
 
 # Reproduce the verified benchmark: baseline vs PARAG, side by side.
 # Args: N_QUERIES  GENERATOR  MAX_CTX_CHARS  PLANNER  [DATASET]  [DEV_PATH]

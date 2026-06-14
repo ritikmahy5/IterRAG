@@ -195,20 +195,15 @@ No step-by-step reasoning; eliminates context fragmentation.
 ## Reproducibility
 
 ```bash
-# Download data
-python3 -c "from datasets import load_dataset; ..."  # HotpotQA distractor
+make data                                   # download HotpotQA into data/
+make eval     N=500 DATASET=hotpotqa        # baseline vs PARAG (GPU)
+make ablation N=500 DATASET=2wikimultihop   # planner x fusion sweep + CIs
+make erroranalysis N=200                    # per-example win/loss breakdown
+make figure                                 # regenerate the README plot
 
-# Train planner (5.3 min on H200)
-sbatch scripts/slurm_train.sh
-
-# Train fusion (local, 200 queries)
-python3 -c "from src.training.fusion_trainer import ..."
-
-# Run baseline
-python3 -c "from src.pipeline.orchestrator import run_baseline; ..."
-
-# Run PARAG (auto-loads trained planner + fusion if present)
-python3 -c "from src.pipeline.orchestrator import run_parag; ..."
+# Optional: retrain components (cluster). Note the ablation shows neither
+# beats the simpler RRF / single-step defaults.
+sbatch scripts/slurm_train.sh               # planner (~5 min on H200)
 ```
 
 ---
