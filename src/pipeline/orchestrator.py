@@ -107,6 +107,7 @@ def run_parag(
     output_dir: str = "outputs",
     aggregate: bool = True,
     max_context_chars: int = 1200,
+    fusion: str = "auto",
 ) -> Dict[str, Any]:
     logger.info("PARAG: %s (max %d queries)", dataset_name, max_queries)
 
@@ -142,12 +143,27 @@ def run_parag(
     sparse = SparseRetriever(top_k=top_k)
     sparse.build_index(chunks)
 
-    logger.info("Creating hybrid retriever...")
-    fusion_type = "rrf"
+    logger.info("Creating hybrid retriever (fusion=%s)...", fusion)
     fusion_model = None
     device = "cuda" if torch.cuda.is_available() else "cpu"
     fusion_path = Path("checkpoints/fusion/fusion_mlp.pt")
-    if fusion_path.exists():
+
+    # Resolve the fusion strategy. "auto" = learned if a checkpoint exists,
+    # else RRF. Explicit values ("learned"/"rrf"/"dense") force an ablation.
+    if fusion == "auto":
+        fusion_type = "learned" if fusion_path.exists() else "rrf"
+    elif fusion in ("learned", "rrf", "dense"):
+        fusion_type = fusion
+    else:
+        raise ValueError(
+            f"Unknown fusion '{fusion}'. Use auto|learned|rrf|dense."
+        )
+
+    if fusion_type == "learned":
+        if not fusion_path.exists():
+            raise FileNotFoundError(
+                f"fusion='learned' but no checkpoint at {fusion_path}"
+            )
         logger.info("Loading trained fusion model: %s -> %s", fusion_path, device)
         fusion_model = FusionMLP(hidden_dim=64)
         fusion_model.load_state_dict(
@@ -155,7 +171,6 @@ def run_parag(
         )
         fusion_model.to(device)
         fusion_model.eval()
-        fusion_type = "learned"
     retriever = HybridRetriever(
         dense=dense,
         sparse=sparse,

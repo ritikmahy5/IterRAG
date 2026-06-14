@@ -16,7 +16,7 @@ class HybridRetriever:
         self,
         dense: DenseRetriever,
         sparse: SparseRetriever,
-        fusion_type: Literal["learned", "rrf", "linear"] = "rrf",
+        fusion_type: Literal["learned", "rrf", "linear", "dense"] = "rrf",
         fusion_model: Optional[FusionMLP] = None,
         rrf_k: int = 60,
         final_top_k: int = 10,
@@ -49,6 +49,12 @@ class HybridRetriever:
                 dense_scores, dense_results,
                 sparse_scores, sparse_results,
             )
+        elif self.fusion_type == "dense":
+            # Dense-only ablation: ignore the sparse arm entirely.
+            return [
+                {**r, "score": float(s)}
+                for s, r in zip(dense_scores, dense_results)
+            ][: self.final_top_k]
         else:
             raise ValueError(f"Unknown fusion type: {self.fusion_type}")
 
