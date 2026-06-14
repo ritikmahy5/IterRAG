@@ -1,0 +1,147 @@
+{
+  "n_queries": 200,
+  "generator": "meta-llama/Llama-3.1-8B-Instruct",
+  "max_context_chars": 4000,
+  "planner": "checkpoints/planner_h200/best",
+  "dataset": "hotpotqa",
+  "dev_path": "data/hotpotqa/hotpot_dev_distractor_v1.json",
+  "baseline": {
+    "em": 0.29,
+    "f1": 0.49618759018759023,
+    "count": 200,
+    "empty_pred": 0,
+    "empty_pred_rate": 0.0,
+    "recall@5": 0.735,
+    "recall@10": 0.735,
+    "gen_calls": 200,
+    "gen_truncated_prompts": 0,
+    "gen_max_prompt_chars": 4641,
+    "gen_api_failures": 0
+  },
+  "parag": {
+    "em": 0.255,
+    "f1": 0.46250505050505064,
+    "count": 200,
+    "empty_pred": 0,
+    "empty_pred_rate": 0.0,
+    "recall@5": 0.72,
+    "recall@10": 0.72,
+    "gen_calls": 200,
+    "gen_truncated_prompts": 0,
+    "gen_max_prompt_chars": 4597,
+    "gen_api_failures": 0
+  },
+  "baseline_wall_s": 132.0,
+  "parag_wall_s": 242.6,
+  "baseline_latency": {
+    "retrieval": {
+      "mean": 6.947295754216611,
+      "p50": 5.614336580038071,
+      "p95": 6.462812423706055,
+      "total": 1389.4591508433223
+    },
+    "generation": {
+      "mean": 627.9732573358342,
+      "p50": 405.9449750930071,
+      "p95": 565.9335134550929,
+      "total": 125594.65146716684
+    }
+  },
+  "parag_latency": {
+    "planning": {
+      "mean": 686.2883209111169,
+      "p50": 668.3990731835365,
+      "p95": 878.6393748596311,
+      "total": 137257.66418222338
+    },
+    "retrieval": {
+      "mean": 9.098132224753499,
+      "p50": 8.544881828129292,
+      "p95": 10.0520895794034,
+      "total": 1819.6264449506998
+    },
+    "synthesis": {
+      "mean": 481.0275372955948,
+      "p50": 409.7511600703001,
+      "p95": 644.4994974881411,
+      "total": 96205.50745911896
+    }
+  },
+  "samples": [
+    {
+      "gold": "yes",
+      "baseline": "yes",
+      "parag": "yes"
+    },
+    {
+      "gold": "Chief of Protocol",
+      "baseline": "cannot answer",
+      "parag": "No information provided."
+    },
+    {
+      "gold": "Animorphs",
+      "baseline": "The Animorphs series.",
+      "parag": "The Animorphs series."
+    },
+    {
+      "gold": "no",
+      "baseline": "No",
+      "parag": "No, different neighborhoods."
+    },
+    {
+      "gold": "Greenwich Village, New York City",
+      "baseline": "cannot answer",
+      "parag": "Brooklyn, New York"
+    },
+    {
+      "gold": "YG Entertainment",
+      "baseline": "YG Entertainment",
+      "parag": "YG Entertainment"
+    },
+    {
+      "gold": "Eenasul Fateh",
+      "baseline": "Eenasul Fateh was Aladin.",
+      "parag": "Eenasul Fateh was Aladin."
+    },
+    {
+      "gold": "3,677 seated",
+      "baseline": "3,677 seated",
+      "parag": "The Androscoggin Bank Colis\u00e9e."
+    },
+    {
+      "gold": "Terry Richardson",
+      "baseline": "Annie Morton is older.",
+      "parag": "Annie Morton is older."
+    },
+    {
+      "gold": "yes",
+      "baseline": "cannot answer",
+      "parag": "Yes"
+    },
+    {
+      "gold": "Kansas Song",
+      "baseline": "Kansas Song (We\u2019re From Kansas)",
+      "parag": "Kansas Song (We\u2019re From Kansas)"
+    },
+    {
+      "gold": "David Weissman",
+      "baseline": "David Weissman and David Diamond.",
+      "parag": "David Weissman and David Diamond."
+    },
+    {
+      "gold": "1999",
+      "baseline": "cannot answer",
+      "parag": "1999 for End of Days."
+    },
+    {
+      "gold": "no",
+      "baseline": "Yes",
+      "parag": "Yes"
+    },
+    {
+      "gold": "from 1986 to 2013",
+      "baseline": "1986 to 2013",
+      "parag": "Sir Alex Ferguson 1986-2013"
+    }
+  ]
+}

@@ -2,26 +2,57 @@
 
 ## ✅ Verified results (post-fix, June 2026)
 
-These are the numbers to cite. Both pipelines were re-run end-to-end **after** the
-critical retrieval/context fixes (chunk `text` was previously dropped at index time,
-so the LLM saw title-only context). Single generator, same config for baseline and
-PARAG, N=200 dev queries, Qwen2.5-7B-Instruct on a V100-32GB (Northeastern HPC), no API.
+These are the numbers to cite. Everything below was re-run end-to-end **after** the
+critical retrieval/context fixes (chunk `text` was previously dropped at index time, so
+the LLM saw title-only context). Identical config for baseline and PARAG, on
+Northeastern HPC V100-32GB GPUs, local models, no API.
 
-| Dataset | Avg hops | Base EM | PARAG EM | Base F1 | PARAG F1 | R@5 (b/p) | PARAG wall |
-|---------|----------|---------|----------|---------|----------|-----------|------------|
-| HotpotQA (distractor) | 2.1 | 0.360 | **0.405** | 0.439 | **0.515** | 0.735 / 0.720 | 213 s |
-| 2WikiMultihopQA | 2.4 | 0.250 | **0.325** | 0.293 | **0.380** | 0.641 / 0.627 | 208 s |
+### Headline (Qwen2.5-7B-Instruct, N=500, best PARAG = RRF fusion, bootstrap 95% CI)
 
-- PARAG > baseline on **EM and F1 for both datasets**; relative F1 gain +17% (HotpotQA),
-  +30% (2Wiki) — the advantage **grows with reasoning depth**.
-- F1 > EM (proper partial credit) confirms the metric is sound — earlier runs where
-  F1 == EM were an artifact of weak flan-t5 generators collapsing to single-token yes/no.
-- Retrieval recall is ~equal (PARAG slightly lower from multi-step dedup); the answer-quality
-  gain comes from plan-aggregated context, not better recall.
-- Cost: PARAG ~2.5× baseline wall time (planner ~0.66 s/query + per-step retrieval).
+| Dataset | Avg hops | Baseline EM / F1 [95% CI] | PARAG EM / F1 [95% CI] | Significant? |
+|---------|----------|---------------------------|------------------------|--------------|
+| HotpotQA (distractor) | 2.1 | 0.344 / 0.435 [0.396, 0.479] | **0.422 / 0.543** [0.505, 0.583] | ✅ disjoint F1 CIs |
+| 2WikiMultihopQA | 2.4 | 0.216 / 0.271 [0.234, 0.308] | **0.328 / 0.389** [0.350, 0.428] | ✅ disjoint F1 CIs |
 
-Reproduce: `python3 scripts/run_eval_local.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner/final <dataset>`.
-Raw summaries: `outputs/eval_hotpotqa_Qwen2.5-7B-Instruct_200q.json`, `outputs/eval_2wikimultihop_Qwen2.5-7B-Instruct_200q.json`.
+PARAG > baseline on EM and F1 on both datasets with **non-overlapping 95% F1 CIs** — a
+statistically real gap. F1 > EM (proper partial credit) confirms the metric is sound;
+earlier runs where F1 == EM were an artifact of weak flan-t5 generators collapsing to
+single-token yes/no, not a metric bug.
+
+### Component ablation (Qwen-7B, N=500, F1 [95% CI])
+
+| Config | HotpotQA F1 | 2Wiki F1 | Recall@5 (Hotpot) |
+|--------|-------------|----------|-------------------|
+| baseline (single-shot) | 0.435 [0.396, 0.479] | 0.271 [0.234, 0.308] | 0.730 |
+| PARAG trained planner + learned fusion | 0.506 [0.464, 0.547] | 0.378 [0.340, 0.419] | 0.708 |
+| **PARAG trained planner + RRF** | **0.543 [0.505, 0.583]** | **0.389 [0.350, 0.428]** | 0.738 |
+| PARAG trained planner + dense-only | 0.517 [0.478, 0.557] | 0.386 [0.345, 0.428] | 0.730 |
+| PARAG **untrained** planner + learned fusion | 0.506 [0.467, 0.547] | 0.378 [0.337, 0.422] | 0.708 |
+
+**Findings that revise the original design claims:**
+
+1. **Learned FusionMLP does NOT beat RRF.** RRF wins F1 on both datasets and has higher
+   Recall@5 (0.738 vs 0.708). The "96.6% val acc" was relevance-pair accuracy that did not
+   transfer downstream. → This supersedes "Key Finding #3" below, which is **incorrect**.
+2. **The trained 90K-trace planner gives no measurable gain** over the untrained t5-small
+   single-step fallback (identical F1, identical Recall). The benefit of PARAG comes from
+   **multi-query retrieval + context aggregation**, not learned decomposition or fusion.
+
+### Second generator (Llama-3.1-8B-Instruct, N=200) — benefit is depth-conditional
+
+| Dataset | Baseline EM / F1 | PARAG EM / F1 | Verdict |
+|---------|------------------|---------------|---------|
+| HotpotQA | 0.290 / **0.496** | 0.255 / 0.463 | PARAG slightly **worse** |
+| 2WikiMultihopQA | 0.150 / 0.244 | **0.170 / 0.274** | PARAG **better** |
+
+Llama-8B is a stronger single-shot reader on HotpotQA (baseline F1 0.496), and there PARAG's
+extra retrieval adds noise and slightly hurts — but it **still wins on the deeper 2Wiki**.
+Robust takeaway across both generators: **PARAG helps most as reasoning depth grows; on
+shallow tasks with a strong reader the benefit can vanish or flip.**
+
+Reproduce: `python3 scripts/run_ablation.py 500 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner_h200/best <dataset>`.
+Raw: `outputs/ablation_{hotpotqa,2wikimultihop}_Qwen2.5-7B-Instruct_500q.json`,
+`outputs/eval_{hotpotqa,2wikimultihop}_Llama-3.1-8B-Instruct_200q.json`.
 
 ---
 
@@ -81,11 +112,13 @@ planner because the small generator can't stitch fragmented context back togethe
 With GPT-4-class generation (DeepSeek, Run 9), PARAG achieves 0.58 F1 — the highest
 single-run F1 across all experiments.
 
-### 3. Learned fusion improves retrieval
+### 3. Learned fusion improves retrieval — ❌ RETRACTED
 
-FusionMLP (96.6% val acc) → Recall@5 = 0.725 vs RRF = 0.675 (+7.4%).
-The model learns to weight dense vs sparse scores based on relevance patterns
-in the training data. Auto-loaded by the orchestrator when the checkpoint exists.
+> This claim does not hold up. The controlled N=500 ablation above shows **RRF beats the
+> learned FusionMLP** on downstream F1 *and* on Recall@5 (0.738 vs 0.708). The 0.725-vs-0.675
+> figure here came from a pre-fix, smaller, non-controlled run. Cite the verified ablation.
+
+~~FusionMLP (96.6% val acc) → Recall@5 = 0.725 vs RRF = 0.675 (+7.4%).~~
 
 ### 4. Prompt tuning is high-leverage
 

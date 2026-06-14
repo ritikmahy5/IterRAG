@@ -1,0 +1,147 @@
+{
+  "n_queries": 200,
+  "generator": "meta-llama/Llama-3.1-8B-Instruct",
+  "max_context_chars": 4000,
+  "planner": "checkpoints/planner_h200/best",
+  "dataset": "2wikimultihop",
+  "dev_path": "data/2wikimultihop/dev.json",
+  "baseline": {
+    "em": 0.15,
+    "f1": 0.2437420634920634,
+    "count": 200,
+    "empty_pred": 0,
+    "empty_pred_rate": 0.0,
+    "recall@5": 0.64125,
+    "recall@10": 0.64125,
+    "gen_calls": 200,
+    "gen_truncated_prompts": 0,
+    "gen_max_prompt_chars": 4541,
+    "gen_api_failures": 0
+  },
+  "parag": {
+    "em": 0.17,
+    "f1": 0.2742420634920634,
+    "count": 200,
+    "empty_pred": 0,
+    "empty_pred_rate": 0.0,
+    "recall@5": 0.6275,
+    "recall@10": 0.6275,
+    "gen_calls": 200,
+    "gen_truncated_prompts": 0,
+    "gen_max_prompt_chars": 4488,
+    "gen_api_failures": 0
+  },
+  "baseline_wall_s": 104.0,
+  "parag_wall_s": 223.3,
+  "baseline_latency": {
+    "retrieval": {
+      "mean": 5.314341690391302,
+      "p50": 5.114424042403698,
+      "p95": 6.311651319265366,
+      "total": 1062.8683380782604
+    },
+    "generation": {
+      "mean": 497.3363646492362,
+      "p50": 330.14432061463594,
+      "p95": 598.3428694307804,
+      "total": 99467.27292984724
+    }
+  },
+  "parag_latency": {
+    "planning": {
+      "mean": 632.3110451968387,
+      "p50": 625.5824007093906,
+      "p95": 741.3711473345757,
+      "total": 126462.20903936774
+    },
+    "retrieval": {
+      "mean": 7.31221376452595,
+      "p50": 7.1112485602498055,
+      "p95": 8.168186992406845,
+      "total": 1462.44275290519
+    },
+    "synthesis": {
+      "mean": 450.0857074698433,
+      "p50": 397.05236721783876,
+      "p95": 630.5419858545065,
+      "total": 90017.14149396867
+    }
+  },
+  "samples": [
+    {
+      "gold": "Ma\u0142gorzata Braunek",
+      "baseline": "cannot answer",
+      "parag": "There is no information."
+    },
+    {
+      "gold": "The Mask Of Fu Manchu",
+      "baseline": "cannot answer",
+      "parag": "The Mask Of Fu Manchu."
+    },
+    {
+      "gold": "12 June 1516",
+      "baseline": "cannot answer",
+      "parag": "Not specified in documents."
+    },
+    {
+      "gold": "Myanmar Motion Picture Academy Awards",
+      "baseline": "cannot answer",
+      "parag": "Maung Wunna's first feature award."
+    },
+    {
+      "gold": "Missoula, Montana",
+      "baseline": "Cannot answer.",
+      "parag": "No information provided."
+    },
+    {
+      "gold": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
+      "baseline": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
+      "parag": "Charles Armand Ren\u00e9 de La Tr\u00e9moille"
+    },
+    {
+      "gold": "Gala\u021bi",
+      "baseline": "Galati, Romania",
+      "parag": "Bucharest"
+    },
+    {
+      "gold": "no",
+      "baseline": "No they are not.",
+      "parag": "No"
+    },
+    {
+      "gold": "El Extra\u00f1o Viaje",
+      "baseline": "Love In Pawn",
+      "parag": "Love In Pawn"
+    },
+    {
+      "gold": "Ptolemy IX Lathyros",
+      "baseline": "Antiochus IX",
+      "parag": "Antiochus IX"
+    },
+    {
+      "gold": "The Working Class Goes To Heaven",
+      "baseline": "Crimen A Las Tres",
+      "parag": "Luis Saslavsky died first."
+    },
+    {
+      "gold": "Once A Gentleman",
+      "baseline": "Once A Gentleman",
+      "parag": "Once A Gentleman"
+    },
+    {
+      "gold": "The Trial Of Joan Of Arc",
+      "baseline": "Il Seduttore",
+      "parag": "The Trial Of Joan Of Arc"
+    },
+    {
+      "gold": "Brooklyn",
+      "baseline": "cannot answer",
+      "parag": "There is no information."
+    },
+    {
+      "gold": "stroke",
+      "baseline": "cannot answer",
+      "parag": "There is no information."
+    }
+  ]
+}
