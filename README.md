@@ -34,6 +34,8 @@ Query → [T5 Planner] → [(sub_q, ret_type, fusion_w), ...]
 
 ## Benchmarks
 
+![PARAG vs baseline: F1 with 95% CIs, and F1 gain by hop count](results/figures/parag_results.png)
+
 **Verified results** — Qwen2.5-7B-Instruct generator, N=500 dev queries, best PARAG
 config (RRF fusion), bootstrap 95% CIs. Re-run end-to-end *after* the retrieval/context
 fixes below. Local model on a V100-32GB, no API. Reproduce: `scripts/run_ablation.py`.
@@ -131,10 +133,22 @@ PARAG/
 │   ├── training/       planner_trainer, fusion_trainer, losses
 │   └── evaluation/     metrics (EM, F1, recall@K, latency), reporter
 ├── configs/            Hydra config (7 yamls)
-├── scripts/            download, index, train (cluster + local), eval, slurm
-├── results/            RESULTS.md + all SLURM logs
+├── scripts/            eval (run_eval_local), ablation, error_analysis, plot_results, train, slurm
+├── results/            RESULTS.md, figures/, verified_runs/ (raw result JSONs), SLURM logs
 ├── experiments/        Notebook stubs
-└── tests/              93 tests
+└── tests/              98 tests
+```
+
+## Reproduce
+
+```bash
+make figure          # regenerate the results plot from results/verified_runs/ (no GPU)
+make eval            # baseline vs PARAG, HotpotQA, Qwen2.5-7B  (GPU recommended)
+make ablation        # planner x fusion sweep with bootstrap 95% CIs
+make erroranalysis   # per-example win/loss by question type and hop count
+make test            # 98 tests
+
+# Override any knob: make eval N=500 DATASET=2wikimultihop GEN=meta-llama/Llama-3.1-8B-Instruct
 ```
 
 ## License

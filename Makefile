@@ -1,4 +1,12 @@
-.PHONY: install data indexes generate-plans train-planner train-fusion baseline parag test lint clean
+.PHONY: install data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure test lint clean
+
+# Eval knobs — override on the command line, e.g.
+#   make eval N=500 DATASET=2wikimultihop
+N        ?= 200
+GEN      ?= Qwen/Qwen2.5-7B-Instruct
+MAX_CTX  ?= 4000
+PLANNER  ?= checkpoints/planner/final
+DATASET  ?= hotpotqa
 
 install:
 	pip install -r requirements.txt
@@ -18,11 +26,21 @@ train-planner:
 train-fusion:
 	python -m src.training.fusion_trainer model=fusion_mlp data=hotpotqa
 
-baseline:
-	python -m src.pipeline.orchestrator experiment=baseline
+# Baseline vs PARAG side by side (GPU recommended for 7B-class generators).
+eval:
+	python3 scripts/run_eval_local.py $(N) $(GEN) $(MAX_CTX) $(PLANNER) $(DATASET)
 
-parag:
-	python -m src.pipeline.orchestrator hotpotqa parag
+# Component ablation (planner x fusion) with bootstrap 95% CIs.
+ablation:
+	python3 scripts/run_ablation.py $(N) $(GEN) $(MAX_CTX) $(PLANNER) $(DATASET)
+
+# Per-example win/loss breakdown by question type and hop count.
+erroranalysis:
+	python3 scripts/error_analysis.py $(N) $(GEN) $(MAX_CTX) $(PLANNER) $(DATASET)
+
+# Regenerate the README results figure from results/verified_runs/ (no GPU).
+figure:
+	python3 scripts/plot_results.py
 
 test:
 	pytest tests/ -v --cov=src
