@@ -7,19 +7,36 @@ critical retrieval/context fixes (chunk `text` was previously dropped at index t
 the LLM saw title-only context). Identical config for baseline and PARAG, on
 Northeastern HPC V100-32GB GPUs, local models, no API.
 
-### Headline (Qwen2.5-7B-Instruct, N=500, best PARAG = RRF fusion, bootstrap 95% CI)
+### 🏆 Headline — standard distractor protocol (Qwen2.5-7B, N=500, bootstrap 95% CI)
 
-| Dataset | Avg hops | Baseline EM / F1 [95% CI] | PARAG EM / F1 [95% CI] | Significant? |
-|---------|----------|---------------------------|------------------------|--------------|
-| HotpotQA (distractor) | 2.1 | 0.344 / 0.435 [0.396, 0.479] | **0.422 / 0.543** [0.505, 0.583] | ✅ disjoint F1 CIs |
-| 2WikiMultihopQA | 2.4 | 0.216 / 0.271 [0.234, 0.308] | **0.328 / 0.389** [0.350, 0.428] | ✅ disjoint F1 CIs |
+Retrieval restricted to each question's own ~10 provided paragraphs (the published-benchmark
+*distractor* setting). This is the strongest, most comparable configuration.
 
-PARAG > baseline on EM and F1 on both datasets with **non-overlapping 95% F1 CIs** — a
-statistically real gap. F1 > EM (proper partial credit) confirms the metric is sound;
-earlier runs where F1 == EM were an artifact of weak flan-t5 generators collapsing to
-single-token yes/no, not a metric bug.
+| Dataset | Avg hops | Baseline EM / F1 [95% CI] | PARAG EM / F1 [95% CI] | Recall@5 b/p | Significant? |
+|---------|----------|---------------------------|------------------------|--------------|--------------|
+| HotpotQA | 2.1 | 0.382 / 0.480 [0.441, 0.524] | **0.458 / 0.590** [0.552, 0.628] | 0.817 / 0.852 | ✅ disjoint F1 CIs |
+| 2WikiMultihopQA | 2.4 | 0.312 / 0.374 [0.334, 0.417] | **0.378 / 0.447** [0.406, 0.487] | 0.796 / 0.769 | ~ overlap |
 
-### Component ablation (Qwen-7B, N=500, F1 [95% CI])
+PARAG wins F1 on both; on HotpotQA the 95% CIs are disjoint (significant) and PARAG's
+multi-query retrieval *raises* Recall@5 above the baseline (0.852 vs 0.817) — several
+sub-queries surface both gold paragraphs where a single query misses one. This is strong
+**zero-shot RAG**, not a fine-tuned leaderboard system (supervised SOTA ≈ F1 75–85; we use
+an off-the-shelf reader with no task training). Reproduce: `scripts/run_distractor.py`.
+
+### Open-corpus setting (harder; all questions' paragraphs pooled into one index, N=500)
+
+Recall is the bottleneck here (~0.6–0.7), so absolute F1 is lower — but the *relative*
+PARAG advantage and all component conclusions below are unchanged.
+
+| Dataset | Baseline EM / F1 [95% CI] | PARAG EM / F1 [95% CI] | Significant? |
+|---------|---------------------------|------------------------|--------------|
+| HotpotQA | 0.344 / 0.435 [0.396, 0.479] | **0.422 / 0.543** [0.505, 0.583] | ✅ disjoint F1 CIs |
+| 2WikiMultihopQA | 0.216 / 0.271 [0.234, 0.308] | **0.328 / 0.389** [0.350, 0.428] | ✅ disjoint F1 CIs |
+
+F1 > EM (proper partial credit) confirms the metric is sound; earlier runs where F1 == EM
+were an artifact of weak flan-t5 generators collapsing to single-token yes/no, not a bug.
+
+### Component ablation (open-corpus, Qwen-7B, N=500, F1 [95% CI])
 
 | Config | HotpotQA F1 | 2Wiki F1 | Recall@5 (Hotpot) |
 |--------|-------------|----------|-------------------|

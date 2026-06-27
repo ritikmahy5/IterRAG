@@ -32,17 +32,17 @@ def row(ablation, key):
     return next(r for r in ablation["rows"] if r["name"] == key)
 
 
-hot = load("ablation_hotpotqa_Qwen2.5-7B-Instruct_500q.json")
-wiki = load("ablation_2wikimultihop_Qwen2.5-7B-Instruct_500q.json")
+hot = load("distractor_hotpotqa_Qwen2.5-7B-Instruct_500q.json")
+wiki = load("distractor_2wikimultihop_Qwen2.5-7B-Instruct_500q.json")
 err = load("erroranalysis_2wikimultihop_Qwen2.5-7B-Instruct_200q.json")
 
 fig, (axA, axB) = plt.subplots(1, 2, figsize=(11, 4.2))
 
-# --- Panel A: baseline vs PARAG F1 with 95% CI ---
+# --- Panel A: baseline vs PARAG F1 with 95% CI (standard distractor setting) ---
 datasets = ["HotpotQA\n(2.1 hops)", "2WikiMultihop\n(2.4 hops)"]
 b_f1, p_f1, b_err, p_err = [], [], [], []
-for abl in (hot, wiki):
-    b, p = row(abl, "baseline"), row(abl, "parag trained+rrf")
+for d in (hot, wiki):
+    b, p = d["baseline"], d["parag"]
     b_f1.append(b["f1"]); p_f1.append(p["f1"])
     b_err.append([[b["f1"] - b["f1_ci"][0]], [b["f1_ci"][1] - b["f1"]]])
     p_err.append([[p["f1"] - p["f1_ci"][0]], [p["f1_ci"][1] - p["f1"]]])
@@ -53,14 +53,14 @@ for i in x:
     axA.bar(i - w / 2, b_f1[i], w, yerr=b_err[i], capsize=5,
             color=BASE, label="Baseline" if i == 0 else None)
     axA.bar(i + w / 2, p_f1[i], w, yerr=p_err[i], capsize=5,
-            color=PARAG, label="PARAG (RRF)" if i == 0 else None)
+            color=PARAG, label="PARAG" if i == 0 else None)
     axA.text(i + w / 2, p_f1[i] + p_err[i][1][0] + 0.012, f"{p_f1[i]:.3f}",
              ha="center", fontsize=9, fontweight="bold", color=PARAG)
     axA.text(i - w / 2, b_f1[i] + b_err[i][1][0] + 0.012, f"{b_f1[i]:.3f}",
              ha="center", fontsize=9, color="#5b6670")
 axA.set_xticks(list(x)); axA.set_xticklabels(datasets)
-axA.set_ylabel("Answer F1"); axA.set_ylim(0, 0.65)
-axA.set_title("PARAG vs single-shot baseline\n(Qwen2.5-7B, N=500, 95% CI)", fontsize=11)
+axA.set_ylabel("Answer F1"); axA.set_ylim(0, 0.72)
+axA.set_title("PARAG vs single-shot baseline\n(standard distractor, Qwen2.5-7B, N=500, 95% CI)", fontsize=10.5)
 axA.legend(frameon=False, loc="upper right")
 axA.spines[["top", "right"]].set_visible(False)
 
