@@ -33,6 +33,7 @@ from src.models.generator import Generator  # noqa: E402
 from src.models.planner import PlanStep, Planner  # noqa: E402
 from src.pipeline.baseline_pipeline import RAG_PROMPT  # noqa: E402
 from src.pipeline.parag_pipeline import FUSION_PROMPT, _fit_context  # noqa: E402
+from src.pipeline.iterative import iterative_retrieve_reason  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
 GEN = sys.argv[2] if len(sys.argv) > 2 else "Qwen/Qwen2.5-32B-Instruct"
@@ -40,6 +41,8 @@ TOP_K = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 MAX_CTX = int(sys.argv[4]) if len(sys.argv) > 4 else 6000
 PLANNER = sys.argv[5] if len(sys.argv) > 5 else "checkpoints/planner_h200/best"
 IDX = Path(sys.argv[6] if len(sys.argv) > 6 else "data/opendomain/hotpotqa")
+MODE = sys.argv[7] if len(sys.argv) > 7 else "ircot"  # "parag" (parallel) | "ircot" (iterative)
+MAX_ITER = 3
 DEV = "data/hotpotqa/hotpot_dev_distractor_v1.json"
 B = 1000
 random.seed(0)
@@ -81,6 +84,10 @@ def retrieve(query, k):
     return [(int(i), float(s)) for i, s in zip(ids[0], scores[0]) if i >= 0]
 
 
+def retrieve_docs(query, k):
+    return [{"title": titles[i], "text": texts[i], "id": int(i)} for i, _ in retrieve(query, k)]
+
+
 b_pred, p_pred, golds = [], [], []
 b_recall, p_recall = [], []
 t0 = time.time()
@@ -95,27 +102,37 @@ for qi, item in enumerate(data):
     btitles = {titles[i] for i, _ in bhits}
     b_recall.append(len(btitles & gold_titles) / len(gold_titles) if gold_titles else 0.0)
 
-    # PARAG: plan -> multi-query retrieval -> dedup -> rerank vs question -> aggregate.
-    try:
-        steps = planner.parse_plan(planner.generate_plan(q))
-    except ValueError:
-        steps = [PlanStep(sub_query=q, retriever_type="hybrid", fusion_weight=0.5)]
-    seen, cand = set(), []
-    for st in steps:
-        for i, s in retrieve(st.sub_query, TOP_K):
-            if i not in seen:
-                seen.add(i); cand.append(i)
-    # rerank candidates by similarity to the original question
-    if cand:
-        cv = encoder.encode([QPREFIX + q] + [f"{titles[i]}. {texts[i]}" for i in cand],
-                            normalize_embeddings=True, show_progress_bar=False)
-        qv, dv = cv[0], cv[1:]
-        cand = [c for _, c in sorted(zip((dv @ qv).tolist(), cand), reverse=True)]
-    cand = cand[:TOP_K]
-    pctx = _fit_context([f"[{titles[i]}] {texts[i]}" for i in cand], MAX_CTX)
-    p_pred.append(gen.generate(FUSION_PROMPT.format(all_context=pctx, question=q)))
-    ptitles = {titles[i] for i in cand}
-    p_recall.append(len(ptitles & gold_titles) / len(gold_titles) if gold_titles else 0.0)
+    if MODE == "ircot":
+        # IRCoT: interleave retrieval and one-sentence reasoning so the bridge
+        # entity named mid-reasoning pulls in the second-hop document.
+        docs, _ = iterative_retrieve_reason(
+            q, retrieve_docs, gen.generate,
+            max_iter=MAX_ITER, top_k=TOP_K, max_ctx_chars=MAX_CTX, key="title")
+        pctx = _fit_context([f"[{d['title']}] {d['text']}" for d in docs], MAX_CTX)
+        p_pred.append(gen.generate(FUSION_PROMPT.format(all_context=pctx, question=q)))
+        ptitles = {d["title"] for d in docs}
+        p_recall.append(len(ptitles & gold_titles) / len(gold_titles) if gold_titles else 0.0)
+    else:
+        # PARAG (parallel): plan -> multi-query retrieval -> dedup -> rerank -> aggregate.
+        try:
+            steps = planner.parse_plan(planner.generate_plan(q))
+        except ValueError:
+            steps = [PlanStep(sub_query=q, retriever_type="hybrid", fusion_weight=0.5)]
+        seen, cand = set(), []
+        for st in steps:
+            for i, s in retrieve(st.sub_query, TOP_K):
+                if i not in seen:
+                    seen.add(i); cand.append(i)
+        if cand:  # rerank candidates by similarity to the original question
+            cv = encoder.encode([QPREFIX + q] + [f"{titles[i]}. {texts[i]}" for i in cand],
+                                normalize_embeddings=True, show_progress_bar=False)
+            qv, dv = cv[0], cv[1:]
+            cand = [c for _, c in sorted(zip((dv @ qv).tolist(), cand), reverse=True)]
+        cand = cand[:TOP_K]
+        pctx = _fit_context([f"[{titles[i]}] {texts[i]}" for i in cand], MAX_CTX)
+        p_pred.append(gen.generate(FUSION_PROMPT.format(all_context=pctx, question=q)))
+        ptitles = {titles[i] for i in cand}
+        p_recall.append(len(ptitles & gold_titles) / len(gold_titles) if gold_titles else 0.0)
 
     golds.append(ans)
     if (qi + 1) % 25 == 0:
@@ -131,19 +148,20 @@ def metrics(preds, rec):
             "recall": sum(rec) / len(rec) if rec else 0.0}
 
 
+sys_label = "IRCoT" if MODE == "ircot" else "PARAG"
 mb, mp = metrics(b_pred, b_recall), metrics(p_pred, p_recall)
 print("\n" + "=" * 72)
-print(f"{'metric':<10}{'baseline [95% CI]':>30}{'PARAG [95% CI]':>30}")
+print(f"{'metric':<10}{'baseline [95% CI]':>30}{sys_label + ' [95% CI]':>30}")
 for k in ("em", "f1"):
     print(f"{k:<10}" + f"{mb[k]:.3f} [{mb[k+'_ci'][0]:.3f},{mb[k+'_ci'][1]:.3f}]".rjust(30)
           + f"{mp[k]:.3f} [{mp[k+'_ci'][0]:.3f},{mp[k+'_ci'][1]:.3f}]".rjust(30))
 print(f"{'recall':<10}{mb['recall']:>30.3f}{mp['recall']:>30.3f}")
 print("=" * 72)
-print(f"wall: {time.time() - t0:.0f}s")
+print(f"mode={MODE} wall: {time.time() - t0:.0f}s")
 
-out = Path("outputs") / f"opendomain_hotpotqa_{GEN.split('/')[-1]}_{N}q.json"
+out = Path("outputs") / f"opendomain_{MODE}_hotpotqa_{GEN.split('/')[-1]}_{N}q.json"
 out.parent.mkdir(exist_ok=True)
-out.write_text(json.dumps({"setting": "open-domain-fullwiki-beir", "n": len(golds),
+out.write_text(json.dumps({"setting": "open-domain-fullwiki-beir", "mode": MODE, "n": len(golds),
     "generator": GEN, "top_k": TOP_K, "embed_model": meta["embed_model"],
     "baseline": mb, "parag": mp,
     "samples": [{"gold": golds[i], "baseline": b_pred[i], "parag": p_pred[i]} for i in range(min(15, len(golds)))]},
