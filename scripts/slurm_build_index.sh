@@ -2,7 +2,7 @@
 #SBATCH --job-name=parag-idx
 #SBATCH --output=logs/idx_%j.out
 #SBATCH --error=logs/idx_%j.err
-#SBATCH --time=2:00:00
+#SBATCH --time=6:00:00
 #SBATCH --gres=gpu:h200:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=160G
