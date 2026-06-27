@@ -51,20 +51,20 @@ axA.legend(frameon=False, loc="upper left")
 axA.spines[["top", "right"]].set_visible(False)
 
 # --- Panel B: open-domain (full-Wikipedia) — the like-for-like frontier comparison ---
-# HotpotQA answer F1, open-domain. PARAG/baseline measured here (5.2M-passage bge-large
+# HotpotQA answer F1, open-domain. Our 3 bars measured here (5.2M-passage bge-large
 # index, 32B reader, N=300); frontier values from published open-domain results.
-od_labels = ["Baseline\n(32B)", "PARAG\n(32B)", "IRCoT\n(GPT-3)", "PRISM\n(GPT-4o)"]
-od_f1 = [0.470, 0.527, 0.607, 0.670]
-od_colors = [BASE, PARAG, "#b7b7b7", ACC]
+od_labels = ["Baseline\n(32B)", "PARAG\n(32B)", "+IRCoT\n(32B)", "IRCoT\n(GPT-3)", "PRISM\n(GPT-4o)"]
+od_f1 = [0.470, 0.527, 0.568, 0.607, 0.670]
+od_colors = [BASE, "#6f9fd8", PARAG, "#b7b7b7", ACC]
 xb = range(len(od_labels))
-bars = axB.bar(list(xb), od_f1, 0.62, color=od_colors)
+bars = axB.bar(list(xb), od_f1, 0.66, color=od_colors)
 for bar, v in zip(bars, od_f1):
     axB.text(bar.get_x() + bar.get_width() / 2, v + 0.012, f"{v:.3f}",
-             ha="center", fontsize=9, fontweight="bold",
-             color=PARAG if v == 0.527 else "#444")
-axB.set_xticks(list(xb)); axB.set_xticklabels(od_labels, fontsize=8.5)
+             ha="center", fontsize=8.5, fontweight="bold",
+             color=PARAG if v == 0.568 else "#444")
+axB.set_xticks(list(xb)); axB.set_xticklabels(od_labels, fontsize=8)
 axB.set_ylabel("HotpotQA F1 (open-domain)"); axB.set_ylim(0, 0.78)
-axB.set_title("Open-domain (full Wikipedia): PARAG is\nbelow the zero-shot frontier", fontsize=10.5)
+axB.set_title("Open-domain: iterative retrieval closes much of\nthe gap (recall 0.71→0.81), still below frontier", fontsize=9.8)
 axB.spines[["top", "right"]].set_visible(False)
 
 fig.tight_layout()

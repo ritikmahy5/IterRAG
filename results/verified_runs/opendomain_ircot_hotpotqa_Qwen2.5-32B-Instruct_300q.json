@@ -1,0 +1,111 @@
+{
+  "setting": "open-domain-fullwiki-beir",
+  "mode": "ircot",
+  "n": 300,
+  "generator": "Qwen/Qwen2.5-32B-Instruct",
+  "top_k": 10,
+  "embed_model": "BAAI/bge-large-en-v1.5",
+  "baseline": {
+    "em": 0.34,
+    "em_ci": [
+      0.29,
+      0.3933333333333333
+    ],
+    "f1": 0.4697267824767825,
+    "f1_ci": [
+      0.41890547415547436,
+      0.518393550893551
+    ],
+    "recall": 0.705
+  },
+  "parag": {
+    "em": 0.43333333333333335,
+    "em_ci": [
+      0.37666666666666665,
+      0.49333333333333335
+    ],
+    "f1": 0.5682636715136717,
+    "f1_ci": [
+      0.5197705627705631,
+      0.6213446368446373
+    ],
+    "recall": 0.8083333333333333
+  },
+  "samples": [
+    {
+      "gold": "yes",
+      "baseline": "yes",
+      "parag": "yes"
+    },
+    {
+      "gold": "Chief of Protocol",
+      "baseline": "cannot answer",
+      "parag": "United States ambassador"
+    },
+    {
+      "gold": "Animorphs",
+      "baseline": "Animorphs",
+      "parag": "Animorphs"
+    },
+    {
+      "gold": "no",
+      "baseline": "no",
+      "parag": "no"
+    },
+    {
+      "gold": "Greenwich Village, New York City",
+      "baseline": "cannot answer",
+      "parag": "Altar Identity Studios"
+    },
+    {
+      "gold": "YG Entertainment",
+      "baseline": "YG Entertainment",
+      "parag": "YG Entertainment"
+    },
+    {
+      "gold": "Eenasul Fateh",
+      "baseline": "cannot answer",
+      "parag": "Eenasul Fateh"
+    },
+    {
+      "gold": "3,677 seated",
+      "baseline": "cannot answer",
+      "parag": "Androscoggin Bank Colis\u00e9e"
+    },
+    {
+      "gold": "Terry Richardson",
+      "baseline": "cannot answer",
+      "parag": "no"
+    },
+    {
+      "gold": "yes",
+      "baseline": "yes",
+      "parag": "yes"
+    },
+    {
+      "gold": "Kansas Song",
+      "baseline": "I'm a Jayhawk",
+      "parag": "I'm a Jayhawk"
+    },
+    {
+      "gold": "David Weissman",
+      "baseline": "cannot answer",
+      "parag": "no"
+    },
+    {
+      "gold": "1999",
+      "baseline": "cannot answer",
+      "parag": "1999"
+    },
+    {
+      "gold": "no",
+      "baseline": "no",
+      "parag": "no"
+    },
+    {
+      "gold": "from 1986 to 2013",
+      "baseline": "1986 to 2013",
+      "parag": "1986 to 2013"
+    }
+  ]
+}
