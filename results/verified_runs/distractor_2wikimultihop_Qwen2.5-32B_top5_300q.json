@@ -1,0 +1,110 @@
+{
+  "setting": "standard-distractor-per-question",
+  "n": 300,
+  "generator": "Qwen/Qwen2.5-32B-Instruct",
+  "dataset": "2wikimultihop",
+  "top_k": 5,
+  "baseline": {
+    "em": 0.39666666666666667,
+    "em_ci": [
+      0.3433333333333333,
+      0.4533333333333333
+    ],
+    "f1": 0.44710846560846573,
+    "f1_ci": [
+      0.39290476190476187,
+      0.5007222222222222
+    ],
+    "recall@5": 0.7758333333333334
+  },
+  "parag": {
+    "em": 0.4766666666666667,
+    "em_ci": [
+      0.4166666666666667,
+      0.5333333333333333
+    ],
+    "f1": 0.5419422799422801,
+    "f1_ci": [
+      0.48845069745069747,
+      0.5922751322751323
+    ],
+    "recall@5": 0.7591666666666667
+  },
+  "samples": [
+    {
+      "gold": "Ma\u0142gorzata Braunek",
+      "baseline": "Ma\u0142gorzata Braunek",
+      "parag": "Ma\u0142gorzata Braunek"
+    },
+    {
+      "gold": "The Mask Of Fu Manchu",
+      "baseline": "cannot answer",
+      "parag": "The Mask of Fu Manchu"
+    },
+    {
+      "gold": "12 June 1516",
+      "baseline": "cannot answer",
+      "parag": "no"
+    },
+    {
+      "gold": "Myanmar Motion Picture Academy Awards",
+      "baseline": "cannot answer",
+      "parag": "No award mentioned."
+    },
+    {
+      "gold": "Missoula, Montana",
+      "baseline": "cannot answer",
+      "parag": "no"
+    },
+    {
+      "gold": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
+      "baseline": "Jean Bretagne Charles de La Tr\u00e9moille",
+      "parag": "Charles Armand Ren\u00e9 de La Tr\u00e9moille"
+    },
+    {
+      "gold": "Gala\u021bi",
+      "baseline": "Gala\u021bi",
+      "parag": "Gala\u021bi"
+    },
+    {
+      "gold": "no",
+      "baseline": "no",
+      "parag": "no"
+    },
+    {
+      "gold": "El Extra\u00f1o Viaje",
+      "baseline": "cannot answer",
+      "parag": "El Extra\u00f1o Viaje"
+    },
+    {
+      "gold": "Ptolemy IX Lathyros",
+      "baseline": "cannot answer",
+      "parag": "Antiochus IX"
+    },
+    {
+      "gold": "The Working Class Goes To Heaven",
+      "baseline": "Crimen a las tres",
+      "parag": "Crimen a las tres"
+    },
+    {
+      "gold": "Once A Gentleman",
+      "baseline": "cannot answer",
+      "parag": "Once a Gentleman"
+    },
+    {
+      "gold": "The Trial Of Joan Of Arc",
+      "baseline": "The Trial of Joan of Arc",
+      "parag": "The Trial of Joan of Arc"
+    },
+    {
+      "gold": "Brooklyn",
+      "baseline": "cannot answer",
+      "parag": "American"
+    },
+    {
+      "gold": "stroke",
+      "baseline": "cannot answer",
+      "parag": "Not stated"
+    }
+  ]
+}
