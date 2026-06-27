@@ -53,20 +53,26 @@ Two clean findings: **reader scale is the dominant lever** (biggest on the harde
 (top-5: +0.06–0.11 F1) — it shrinks once all gold is fed, except on 2Wiki where reranking
 still adds +0.074 by fighting lost-in-the-middle on long multi-hop context.
 
-### Where this stands vs the zero-shot frontier (honest)
+### Where this stands vs the zero-shot frontier (honest, like-for-like)
 
-| System | Reader | Setting | HotpotQA F1 | 2Wiki F1 |
-|--------|--------|---------|-------------|----------|
-| PRISM | GPT-4o | open-domain | 66.96 | 56.97 |
-| IRCoT | GPT-3 (175B) | open-domain | 60.7 | 68.0 |
-| **PARAG (best)** | **Qwen2.5-32B** | **distractor read-all** | **73.2** | **65.8** |
+HotpotQA answer F1, **open-domain setting** (retrieve from full Wikipedia, 5.2M passages):
 
-PARAG's best F1 **numerically exceeds the open-domain zero-shot frontier** and approaches
-supervised distractor SOTA (~75–85) — **but on the easier distractor setting** (gold is in
-the candidate set), not the open-domain full-Wikipedia retrieval PRISM/IRCoT use. So this is
-**not a like-for-like frontier beat**; it is competitive zero-shot RAG with a 32B open reader
-that matches/edges GPT-4o-class systems on its own setting. A true frontier comparison needs
-an open-domain Wikipedia index (not yet built). See `results/RESULTS.md` for the full matrix.
+| System | Reader | HotpotQA F1 (open-domain) |
+|--------|--------|---------------------------|
+| PRISM | GPT-4o | 66.96 |
+| DSP | GPT-3.5 | 62.9 |
+| IRCoT | GPT-3 (175B) | 60.7 |
+| **PARAG** | **Qwen2.5-32B** | **52.7** |
+
+**We did not beat the zero-shot frontier.** Measured honestly in the comparable open-domain
+setting (BeIR/hotpotqa, 5.2M-passage bge-large index — built in this project), PARAG scores
+F1 **52.7** / EM 39.3 — ~8 F1 below IRCoT and ~14 below PRISM. PARAG still beats its own
+single-shot baseline open-domain (47.0 → 52.7 F1), but it is not at the frontier. The gap is
+**retrieval recall (0.705)**: non-iterative retrieval misses the *second-hop* document — the
+problem IRCoT's iterative loop solves and PARAG's planner (shown ineffective in ablations) does
+not — compounded by the reader gap (32B vs GPT-4o). PARAG's much higher *distractor* numbers
+(F1 0.73, table above) come from an easier setting where gold paragraphs are handed to the
+reader, and are not a like-for-like frontier comparison.
 
 > **Settings used below.** The ablations, error analysis, and second-generator study were run
 > in a **harder open-corpus setting** (every question's paragraphs pooled into one index,

@@ -44,33 +44,27 @@ axA.bar([i + w / 2 for i in x], W, w, color="#7AAE5C", label="2WikiMultihop")
 for i in x:
     axA.text(i - w / 2, H[i] + 0.012, f"{H[i]:.2f}", ha="center", fontsize=9, fontweight="bold", color=PARAG)
     axA.text(i + w / 2, W[i] + 0.012, f"{W[i]:.2f}", ha="center", fontsize=9, fontweight="bold", color="#4d7a33")
-axA.axhline(0.67, ls="--", lw=1, color=ACC)
-axA.text(-0.45, 0.685, "PRISM (GPT-4o, open-domain): 0.67", fontsize=7.5,
-         color=ACC, ha="left", va="bottom")
 axA.set_xticks(list(x)); axA.set_xticklabels(labels)
 axA.set_ylabel("PARAG answer F1"); axA.set_ylim(0, 0.82)
-axA.set_title("Reader scaling lifts PARAG F1\n(distractor setting, Qwen2.5)", fontsize=10.5)
+axA.set_title("Reader scaling lifts PARAG F1\n(distractor setting — easier than open-domain)", fontsize=10.5)
 axA.legend(frameon=False, loc="upper left")
 axA.spines[["top", "right"]].set_visible(False)
 
-# --- Panel B: baseline vs PARAG, 32B top-5, with CIs ---
-hot = json.loads((RUNS / "distractor_hotpotqa_Qwen2.5-32B_top5_300q.json").read_text())
-wiki = json.loads((RUNS / "distractor_2wikimultihop_Qwen2.5-32B_top5_300q.json").read_text())
-ds = ["HotpotQA", "2WikiMultihop"]
-bf = [hot["baseline"]["f1"], wiki["baseline"]["f1"]]
-pf = [hot["parag"]["f1"], wiki["parag"]["f1"]]
-be = [[[d["baseline"]["f1"] - d["baseline"]["f1_ci"][0]], [d["baseline"]["f1_ci"][1] - d["baseline"]["f1"]]] for d in (hot, wiki)]
-pe = [[[d["parag"]["f1"] - d["parag"]["f1_ci"][0]], [d["parag"]["f1_ci"][1] - d["parag"]["f1"]]] for d in (hot, wiki)]
-x2 = range(len(ds))
-for i in x2:
-    axB.bar(i - w / 2, bf[i], w, yerr=be[i], capsize=5, color=BASE, label="Baseline" if i == 0 else None)
-    axB.bar(i + w / 2, pf[i], w, yerr=pe[i], capsize=5, color=PARAG, label="PARAG" if i == 0 else None)
-    axB.text(i + w / 2, pf[i] + pe[i][1][0] + 0.012, f"{pf[i]:.3f}", ha="center", fontsize=9, fontweight="bold", color=PARAG)
-    axB.text(i - w / 2, bf[i] + be[i][1][0] + 0.012, f"{bf[i]:.3f}", ha="center", fontsize=9, color="#5b6670")
-axB.set_xticks(list(x2)); axB.set_xticklabels(ds)
-axB.set_ylabel("Answer F1"); axB.set_ylim(0, 0.72)
-axB.set_title("PARAG vs baseline, 32B reader, top-5\n(retrieval imperfect; N=300, 95% CI)", fontsize=10.5)
-axB.legend(frameon=False, loc="upper right")
+# --- Panel B: open-domain (full-Wikipedia) — the like-for-like frontier comparison ---
+# HotpotQA answer F1, open-domain. PARAG/baseline measured here (5.2M-passage bge-large
+# index, 32B reader, N=300); frontier values from published open-domain results.
+od_labels = ["Baseline\n(32B)", "PARAG\n(32B)", "IRCoT\n(GPT-3)", "PRISM\n(GPT-4o)"]
+od_f1 = [0.470, 0.527, 0.607, 0.670]
+od_colors = [BASE, PARAG, "#b7b7b7", ACC]
+xb = range(len(od_labels))
+bars = axB.bar(list(xb), od_f1, 0.62, color=od_colors)
+for bar, v in zip(bars, od_f1):
+    axB.text(bar.get_x() + bar.get_width() / 2, v + 0.012, f"{v:.3f}",
+             ha="center", fontsize=9, fontweight="bold",
+             color=PARAG if v == 0.527 else "#444")
+axB.set_xticks(list(xb)); axB.set_xticklabels(od_labels, fontsize=8.5)
+axB.set_ylabel("HotpotQA F1 (open-domain)"); axB.set_ylim(0, 0.78)
+axB.set_title("Open-domain (full Wikipedia): PARAG is\nbelow the zero-shot frontier", fontsize=10.5)
 axB.spines[["top", "right"]].set_visible(False)
 
 fig.tight_layout()

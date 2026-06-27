@@ -36,19 +36,29 @@ Best PARAG F1: **HotpotQA 0.732, 2Wiki 0.658** (32B, read-all). Two clean findin
 |--------|--------|---------|-------------|----------|
 | StepChain GraphRAG | strong LLM + KG | open-domain | ~79.5 | — |
 | PRISM | GPT-4o | open-domain | 66.96 | 56.97 |
+| DSP | GPT-3.5 | open-domain | 62.9 | — |
 | IRCoT | GPT-3 (175B) | open-domain | 60.7 | 68.0 |
-| **PARAG (best)** | **Qwen2.5-32B** | **distractor read-all** | **73.2** | **65.8** |
-| **PARAG (top-5)** | Qwen2.5-32B | distractor top-5 | 61.1 | 54.2 |
+| **PARAG — open-domain (comparable)** | **Qwen2.5-32B** | **full-Wiki (5.2M)** | **52.7** | — |
+| PARAG — distractor read-all (easier) | Qwen2.5-32B | gold in candidate set | 73.2 | 65.8 |
+| PARAG — distractor top-5 (easier) | Qwen2.5-32B | gold in candidate set | 61.1 | 54.2 |
 
-**Did we beat the zero-shot frontier? Not on a comparable basis — and the table must be read
-with that caveat.** PARAG's 73.2 / 65.8 *numerically exceed* the open-domain zero-shot
-frontier and approach supervised distractor SOTA (~75–85 F1) — but they are measured on the
-**easier distractor setting** (gold paragraphs are in the candidate set), whereas PRISM/IRCoT
-retrieve from **full Wikipedia**. A true frontier beat would require running PARAG in the
-open-domain setting (a full-Wikipedia index we have not built). What we *can* claim honestly:
-with a 32B open reader, PARAG is **competitive zero-shot RAG** that matches/edges the
-GPT-4o-class frontier on its own (easier) setting and closes most of the gap to supervised
-distractor SOTA. Reproduce: `scripts/run_distractor.py`.
+**Did we beat the zero-shot frontier? No — measured honestly in the comparable open-domain
+setting.** We built the full-Wikipedia setup (BeIR/hotpotqa, 5.2M passages, bge-large dense
+index) and ran PARAG exactly like PRISM/IRCoT retrieve. Result: **HotpotQA open-domain
+F1 52.7 / EM 39.3** (PARAG, N=300, 95% CI F1 [0.480, 0.579]) vs baseline F1 47.0 / EM 34.0.
+That is **~8 F1 below IRCoT (60.7) and ~14 below PRISM (67)** — PARAG is *not* at the frontier
+in the like-for-like setting. The earlier distractor numbers (73.2) were inflated by an easier
+retrieval task (gold paragraphs handed to the reader).
+
+**Why the gap:** doc recall caps at **0.705** over 5.2M passages — non-iterative retrieval
+(single/parallel sub-queries) reliably finds the first-hop document but misses the *second-hop*
+bridge document, which isn't lexically/semantically similar to the question. This is exactly
+what IRCoT's iterative retrieve-reason loop is built to solve, and what PARAG's (ablation-shown
+ineffective) planner does not. The reader gap (32B vs GPT-4o/GPT-3-175B) compounds it.
+
+**What still holds:** PARAG beats its single-shot baseline in the open-domain setting too
+(+5.7 F1, +5.3 EM) — the multi-query + rerank composition helps the reader even at equal recall.
+Reproduce: `scripts/run_opendomain.py` (index: `scripts/build_opendomain_index.py`).
 
 ### Standard distractor protocol — 7B reader (N=500, prior headline)
 
