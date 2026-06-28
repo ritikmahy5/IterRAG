@@ -231,20 +231,19 @@ improved IterRAG EM from 0.04 to 0.37 — a 9x improvement for 10 minutes of wor
 ## System Architecture (Final State)
 
 ```
-Query → [T5 Planner] → [(sub_q, ret_type, fusion_w), ...]
-                            ↓
-            [Hybrid Retriever] ← [Dense FAISS] + [Sparse BM25]
-                            ↓    [FusionMLP (learned)] or [RRF (fallback)]
-            [Aggregated Context] — all docs flattened into single window
-                            ↓
-            [Generator] ← flan-t5-base / DeepSeek / GPT-4
-                            ↓
-                        Final Answer
+Question ─► [Hybrid Retriever: Dense FAISS + Sparse, RRF] ─► docs
+   ▲                                                          │
+   │                                              [Reader: reasoning step]
+   │                                                          │
+   └──────── re-retrieve with reasoning sentence ◄────────────┘   (×N, IRCoT-style)
+                              ↓
+              [Aggregated Context] ─► [Generator: Qwen2.5-7B/32B] ─► Answer
 ```
 
-Key: planner decomposes query → multi-hop retrieval across all steps → all docs
-flattened into one continuous context → original query + all docs → generator.
-No step-by-step reasoning; eliminates context fragmentation.
+Key: **iterative retrieve-reason** (the validated driver) recovers the second-hop document a
+one-shot query misses; hybrid retrieval uses **RRF** (not the learned FusionMLP, which lost in
+ablations); all retrieved docs are aggregated into one window. The learned T5 planner and
+FusionMLP are opt-in but **add no measurable gain** — kept for provenance, not used by default.
 
 ---
 

@@ -5,9 +5,11 @@
 > **⚠️ Evidence note (June 2026).** Controlled N=500 ablations (`results/RESULTS.md`)
 > show two of the "learned" components below **do not earn their complexity**: simple
 > RRF beats the learned FusionMLP downstream, and the trained planner matches an
-> untrained single-step fallback. The measured gain comes from **multi-query retrieval +
-> context aggregation**. The components remain implemented and opt-in; defaults now favor
-> the simpler, better-performing configuration. Sections are annotated inline below.
+> untrained single-step fallback. The measured gains come from **multi-query retrieval +
+> context aggregation** and, in the open-domain setting, **iterative retrieve-reason**
+> (`src/pipeline/iterative.py`) — which is what the project is now named for. The learned
+> components remain implemented and opt-in; defaults favor the simpler, better-performing
+> configuration. Sections are annotated inline below.
 
 ## System Design
 

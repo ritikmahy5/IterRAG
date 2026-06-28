@@ -1,33 +1,46 @@
-# IterRAG — Plan-Augmented Retrieval-Augmented Generation
+# IterRAG — Iterative Retrieval-Augmented Generation for Multi-Hop QA
 
-A modular PyTorch-based RAG system that uses a **learned neural planner** to generate structured retrieval plans before retrieval, addressing the context fragmentation and coherence trade-offs in standard RAG pipelines.
+A modular PyTorch RAG system for multi-hop question answering built around **iterative
+retrieve-reason**: it interleaves retrieval with reasoning so that a generated reasoning step
+names the *bridge entity* and pulls in the next-hop document — the document a one-shot query
+can't reach because it isn't similar to the question.
+
+> **On the name.** This project began as **PARAG** ("Plan-Augmented RAG"), built around a
+> learned T5 planner and a learned fusion MLP. Controlled ablations (see `results/RESULTS.md`)
+> showed **neither earns its complexity**: simple RRF beats the learned fusion, and the trained
+> planner matches an untrained single-step fallback. The measured gains come from **iteration,
+> multi-query retrieval, and context aggregation** — so it was renamed **IterRAG** to match the
+> evidence. The planner/fusion remain in the codebase as opt-in, tested-and-dropped components.
 
 ## Overview
 
-Standard RAG retrieves documents in a single shot before generation. This works for simple queries but fails on multi-hop reasoning tasks where the required information spans multiple documents and reasoning steps.
+Standard RAG retrieves in a single shot, which fails on multi-hop questions whose evidence
+spans several documents — especially the *second hop*, whose document isn't lexically or
+semantically close to the question. IterRAG addresses this in three validated moves:
 
-IterRAG introduces an explicit **planning phase** before retrieval:
-
-1. **Plan** — A lightweight T5-based neural planner decomposes the query into structured sub-queries with assigned retriever types and fusion weights
-2. **Retrieve** — A hybrid retriever (dense FAISS + sparse BM25 with learned fusion) executes each plan step
-3. **Aggregate** — All retrieved documents are flattened into a single continuous context window
-4. **Synthesize** — Original query + full context → generator → answer
+1. **Retrieve** — hybrid dense (FAISS) + sparse (BM25/TF-IDF), fused with **RRF**.
+2. **Reason → re-retrieve (iterate)** — generate one reasoning sentence from the question +
+   context so far, then retrieve again *using that sentence*; the bridge entity it names
+   surfaces the next-hop document. Repeat to a step budget (IRCoT-style).
+3. **Aggregate → synthesize** — flatten all retrieved evidence into one window; original
+   question + full context → generator → answer.
 
 ## Architecture
 
 ```
-Query → [T5 Planner] → [(sub_q, ret_type, fusion_w), ...]
-                         ↓
-          [Hybrid Retriever] ← [Dense FAISS] + [Sparse BM25]
-                         ↓    [FusionMLP] or [RRF]
-          [Aggregated Context] — all docs in one window
-                         ↓
-          [Generator] → Final Answer
+Question ─► [Hybrid Retriever: Dense FAISS + Sparse, RRF] ─► docs
+   ▲                                                          │
+   │                                              [Reader: reasoning step]
+   │                                                          │
+   └──────── re-retrieve with reasoning sentence ◄────────────┘   (×N, IRCoT-style)
+                              ↓
+              [Aggregated Context] ─► [Generator] ─► Answer
 ```
 
 ## Key Features
 
-- **Plan → multi-query retrieve → aggregate → generate** — issues several retrieval queries and flattens all evidence into one context window instead of a single-shot lookup. *This is the component that drives the gains* (see ablations).
+- **Iterative retrieve-reason** — interleaves retrieval with one-sentence reasoning to reach the second-hop document (recall 0.71 → 0.81 open-domain). *This is the component that drives the gains* (see ablations).
+- **Multi-query retrieval + context aggregation** — issues several retrieval queries and flattens all evidence into one window instead of a single-shot lookup.
 - **Hybrid retrieval** — Dense FAISS + sparse BM25/TF-IDF, fused by RRF (default) or a learned FusionMLP. Ablations below show **RRF beats the learned MLP** downstream.
 - **Pluggable generators** — local HuggingFace seq2seq (flan-t5) **and decoder-only instruct LMs** (Qwen2.5, Llama-3.1, gemma-2, ... via chat templates), plus OpenAI / Anthropic / DeepSeek APIs.
 - **Multi-dataset, statistically-tested** — HotpotQA (2.1 hops) and 2WikiMultihopQA (2.4 hops), with bootstrap 95% CIs and component ablations.
