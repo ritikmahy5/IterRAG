@@ -1029,7 +1029,7 @@
       ]
     },
     {
-      "name": "parag trained+learned",
+      "name": "iterrag trained+learned",
       "n": 500,
       "em": 0.392,
       "em_ci": [
@@ -2048,7 +2048,7 @@
       ]
     },
     {
-      "name": "parag trained+rrf",
+      "name": "iterrag trained+rrf",
       "n": 500,
       "em": 0.422,
       "em_ci": [
@@ -3067,7 +3067,7 @@
       ]
     },
     {
-      "name": "parag trained+dense",
+      "name": "iterrag trained+dense",
       "n": 500,
       "em": 0.404,
       "em_ci": [
@@ -4086,7 +4086,7 @@
       ]
     },
     {
-      "name": "parag untrained+learned",
+      "name": "iterrag untrained+learned",
       "n": 500,
       "em": 0.392,
       "em_ci": [

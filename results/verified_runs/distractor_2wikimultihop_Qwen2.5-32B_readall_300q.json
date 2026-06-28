@@ -17,7 +17,7 @@
     ],
     "recall@5": 0.7758333333333334
   },
-  "parag": {
+  "iterrag": {
     "em": 0.5633333333333334,
     "em_ci": [
       0.5066666666666667,
@@ -34,77 +34,77 @@
     {
       "gold": "Ma\u0142gorzata Braunek",
       "baseline": "Ma\u0142gorzata Braunek",
-      "parag": "Ma\u0142gorzata Braunek"
+      "iterrag": "Ma\u0142gorzata Braunek"
     },
     {
       "gold": "The Mask Of Fu Manchu",
       "baseline": "The Mask of Fu Manchu",
-      "parag": "The Mask of Fu Manchu"
+      "iterrag": "The Mask of Fu Manchu"
     },
     {
       "gold": "12 June 1516",
       "baseline": "cannot answer",
-      "parag": "12 June 1516"
+      "iterrag": "12 June 1516"
     },
     {
       "gold": "Myanmar Motion Picture Academy Awards",
       "baseline": "Myanmar Motion Picture Academy Awards",
-      "parag": "Myanmar Motion Picture Academy Awards"
+      "iterrag": "Myanmar Motion Picture Academy Awards"
     },
     {
       "gold": "Missoula, Montana",
       "baseline": "cannot answer",
-      "parag": "United States"
+      "iterrag": "United States"
     },
     {
       "gold": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
       "baseline": "Jean Bretagne Charles de La Tr\u00e9moille",
-      "parag": "Jean Bretagne Charles de La Tr\u00e9moille"
+      "iterrag": "Jean Bretagne Charles de La Tr\u00e9moille"
     },
     {
       "gold": "Gala\u021bi",
       "baseline": "Gala\u021bi",
-      "parag": "Gala\u021bi"
+      "iterrag": "Gala\u021bi"
     },
     {
       "gold": "no",
       "baseline": "no",
-      "parag": "no"
+      "iterrag": "no"
     },
     {
       "gold": "El Extra\u00f1o Viaje",
       "baseline": "El Extra\u00f1o Viaje",
-      "parag": "El Extra\u00f1o Viaje"
+      "iterrag": "El Extra\u00f1o Viaje"
     },
     {
       "gold": "Ptolemy IX Lathyros",
       "baseline": "cannot answer",
-      "parag": "Cleopatra IV of Egypt"
+      "iterrag": "Cleopatra IV of Egypt"
     },
     {
       "gold": "The Working Class Goes To Heaven",
       "baseline": "Crimen A Las Tres",
-      "parag": "Crimen a las tres"
+      "iterrag": "Crimen a las tres"
     },
     {
       "gold": "Once A Gentleman",
       "baseline": "Once a Gentleman",
-      "parag": "Once a Gentleman"
+      "iterrag": "Once a Gentleman"
     },
     {
       "gold": "The Trial Of Joan Of Arc",
       "baseline": "The Trial of Joan of Arc",
-      "parag": "The Trial of Joan of Arc"
+      "iterrag": "The Trial of Joan of Arc"
     },
     {
       "gold": "Brooklyn",
       "baseline": "cannot answer",
-      "parag": "American"
+      "iterrag": "American"
     },
     {
       "gold": "stroke",
       "baseline": "cannot answer",
-      "parag": "after suffering a stroke"
+      "iterrag": "after suffering a stroke"
     }
   ]
 }

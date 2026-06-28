@@ -17,7 +17,7 @@
     ],
     "recall": 0.705
   },
-  "parag": {
+  "iterrag": {
     "em": 0.3933333333333333,
     "em_ci": [
       0.34,
@@ -34,77 +34,77 @@
     {
       "gold": "yes",
       "baseline": "yes",
-      "parag": "yes"
+      "iterrag": "yes"
     },
     {
       "gold": "Chief of Protocol",
       "baseline": "cannot answer",
-      "parag": "United States Secretary of State"
+      "iterrag": "United States Secretary of State"
     },
     {
       "gold": "Animorphs",
       "baseline": "Animorphs",
-      "parag": "Animorphs"
+      "iterrag": "Animorphs"
     },
     {
       "gold": "no",
       "baseline": "no",
-      "parag": "no"
+      "iterrag": "no"
     },
     {
       "gold": "Greenwich Village, New York City",
       "baseline": "cannot answer",
-      "parag": "Altar Identity Studios"
+      "iterrag": "Altar Identity Studios"
     },
     {
       "gold": "YG Entertainment",
       "baseline": "YG Entertainment",
-      "parag": "YG Entertainment"
+      "iterrag": "YG Entertainment"
     },
     {
       "gold": "Eenasul Fateh",
       "baseline": "cannot answer",
-      "parag": "Eenasul Fateh"
+      "iterrag": "Eenasul Fateh"
     },
     {
       "gold": "3,677 seated",
       "baseline": "cannot answer",
-      "parag": "Androscoggin Bank Colis\u00e9e"
+      "iterrag": "Androscoggin Bank Colis\u00e9e"
     },
     {
       "gold": "Terry Richardson",
       "baseline": "cannot answer",
-      "parag": "no"
+      "iterrag": "no"
     },
     {
       "gold": "yes",
       "baseline": "yes",
-      "parag": "yes"
+      "iterrag": "yes"
     },
     {
       "gold": "Kansas Song",
       "baseline": "I'm a Jayhawk",
-      "parag": "I'm a Jayhawk"
+      "iterrag": "I'm a Jayhawk"
     },
     {
       "gold": "David Weissman",
       "baseline": "cannot answer",
-      "parag": "no"
+      "iterrag": "no"
     },
     {
       "gold": "1999",
       "baseline": "cannot answer",
-      "parag": "1999"
+      "iterrag": "1999"
     },
     {
       "gold": "no",
       "baseline": "no",
-      "parag": "no"
+      "iterrag": "no"
     },
     {
       "gold": "from 1986 to 2013",
       "baseline": "1986 to 2013",
-      "parag": "1986 to 2013"
+      "iterrag": "1986 to 2013"
     }
   ]
 }

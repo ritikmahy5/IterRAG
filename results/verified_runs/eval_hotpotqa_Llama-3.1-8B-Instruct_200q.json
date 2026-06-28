@@ -18,7 +18,7 @@
     "gen_max_prompt_chars": 4641,
     "gen_api_failures": 0
   },
-  "parag": {
+  "iterrag": {
     "em": 0.255,
     "f1": 0.46250505050505064,
     "count": 200,
@@ -32,7 +32,7 @@
     "gen_api_failures": 0
   },
   "baseline_wall_s": 132.0,
-  "parag_wall_s": 242.6,
+  "iterrag_wall_s": 242.6,
   "baseline_latency": {
     "retrieval": {
       "mean": 6.947295754216611,
@@ -47,7 +47,7 @@
       "total": 125594.65146716684
     }
   },
-  "parag_latency": {
+  "iterrag_latency": {
     "planning": {
       "mean": 686.2883209111169,
       "p50": 668.3990731835365,
@@ -71,77 +71,77 @@
     {
       "gold": "yes",
       "baseline": "yes",
-      "parag": "yes"
+      "iterrag": "yes"
     },
     {
       "gold": "Chief of Protocol",
       "baseline": "cannot answer",
-      "parag": "No information provided."
+      "iterrag": "No information provided."
     },
     {
       "gold": "Animorphs",
       "baseline": "The Animorphs series.",
-      "parag": "The Animorphs series."
+      "iterrag": "The Animorphs series."
     },
     {
       "gold": "no",
       "baseline": "No",
-      "parag": "No, different neighborhoods."
+      "iterrag": "No, different neighborhoods."
     },
     {
       "gold": "Greenwich Village, New York City",
       "baseline": "cannot answer",
-      "parag": "Brooklyn, New York"
+      "iterrag": "Brooklyn, New York"
     },
     {
       "gold": "YG Entertainment",
       "baseline": "YG Entertainment",
-      "parag": "YG Entertainment"
+      "iterrag": "YG Entertainment"
     },
     {
       "gold": "Eenasul Fateh",
       "baseline": "Eenasul Fateh was Aladin.",
-      "parag": "Eenasul Fateh was Aladin."
+      "iterrag": "Eenasul Fateh was Aladin."
     },
     {
       "gold": "3,677 seated",
       "baseline": "3,677 seated",
-      "parag": "The Androscoggin Bank Colis\u00e9e."
+      "iterrag": "The Androscoggin Bank Colis\u00e9e."
     },
     {
       "gold": "Terry Richardson",
       "baseline": "Annie Morton is older.",
-      "parag": "Annie Morton is older."
+      "iterrag": "Annie Morton is older."
     },
     {
       "gold": "yes",
       "baseline": "cannot answer",
-      "parag": "Yes"
+      "iterrag": "Yes"
     },
     {
       "gold": "Kansas Song",
       "baseline": "Kansas Song (We\u2019re From Kansas)",
-      "parag": "Kansas Song (We\u2019re From Kansas)"
+      "iterrag": "Kansas Song (We\u2019re From Kansas)"
     },
     {
       "gold": "David Weissman",
       "baseline": "David Weissman and David Diamond.",
-      "parag": "David Weissman and David Diamond."
+      "iterrag": "David Weissman and David Diamond."
     },
     {
       "gold": "1999",
       "baseline": "cannot answer",
-      "parag": "1999 for End of Days."
+      "iterrag": "1999 for End of Days."
     },
     {
       "gold": "no",
       "baseline": "Yes",
-      "parag": "Yes"
+      "iterrag": "Yes"
     },
     {
       "gold": "from 1986 to 2013",
       "baseline": "1986 to 2013",
-      "parag": "Sir Alex Ferguson 1986-2013"
+      "iterrag": "Sir Alex Ferguson 1986-2013"
     }
   ]
 }

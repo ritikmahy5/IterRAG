@@ -5,12 +5,12 @@ defaults:
   - override /retrieval: hybrid
 
 experiment:
-  name: "parag_v1"
+  name: "iterrag_v1"
   seed: 42
   max_plan_steps: 5
 
 pipeline:
-  type: "parag"
+  type: "iterrag"
   reasoning:
     max_context_steps: 4
     cot_prompt: true

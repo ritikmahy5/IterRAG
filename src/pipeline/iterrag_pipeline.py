@@ -82,7 +82,7 @@ Question: {question}
 Answer the question concisely.:"""
 
 
-class ParagPipeline:
+class IterRAGPipeline:
     def __init__(
         self,
         planner: Planner,
@@ -252,7 +252,7 @@ class ParagPipeline:
 
             if (idx + 1) % 10 == 0:
                 logger.info(
-                    "PARAG processed %d/%d queries", idx + 1, len(dataset)
+                    "IterRAG processed %d/%d queries", idx + 1, len(dataset)
                 )
 
         logger.info("Evaluating %d predictions...", len(predictions))

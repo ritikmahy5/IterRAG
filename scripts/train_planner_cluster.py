@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cluster training script for PARAG planner on H200 GPU.
+"""Cluster training script for IterRAG planner on H200 GPU.
 
 Usage:
     python scripts/train_planner_cluster.py                          # default: 2 epochs, H200
@@ -244,7 +244,7 @@ def train(args):
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="Train PARAG planner on cluster")
+    parser = argparse.ArgumentParser(description="Train IterRAG planner on cluster")
     parser.add_argument("--data_path", default="data/hotpotqa/hotpot_train_v1.1.json")
     parser.add_argument("--output_dir", default="checkpoints/planner_h200")
     parser.add_argument("--epochs", type=int, default=3)

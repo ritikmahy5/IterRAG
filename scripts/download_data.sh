@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== PARAG Data Download ==="
+echo "=== IterRAG Data Download ==="
 echo ""
 
 python3 -c "

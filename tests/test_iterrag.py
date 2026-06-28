@@ -8,7 +8,7 @@ import pytest
 from src.models.planner import PlanStep
 
 
-class TestParagPipeline:
+class TestIterRAGPipeline:
     @pytest.fixture
     def sample_data(self):
         return [{
@@ -68,13 +68,13 @@ class TestParagPipeline:
         yield HotpotQADataset(data_path=path.name, setting="distractor")
         os.unlink(path.name)
 
-    def test_parag_pipeline_runs(
+    def test_iterrag_pipeline_runs(
         self, mock_planner, mock_retriever, mock_generator,
         mock_reporter, dataset,
     ):
-        from src.pipeline.parag_pipeline import ParagPipeline
+        from src.pipeline.iterrag_pipeline import IterRAGPipeline
 
-        pipeline = ParagPipeline(
+        pipeline = IterRAGPipeline(
             planner=mock_planner,
             retriever=mock_retriever,
             generator=mock_generator,
@@ -84,7 +84,7 @@ class TestParagPipeline:
         result = pipeline.run(
             dataset=dataset,
             reporter=mock_reporter,
-            experiment_name="test_parag",
+            experiment_name="test_iterrag",
             dataset_name="hotpotqa",
         )
 
@@ -92,13 +92,13 @@ class TestParagPipeline:
         assert result["predictions"][0] == "George Orwell, Motihari"
         assert "planning" in result["latency"]
 
-    def test_parag_em_perfect_on_mocked_output(
+    def test_iterrag_em_perfect_on_mocked_output(
         self, mock_planner, mock_retriever, mock_generator,
         mock_reporter, dataset,
     ):
-        from src.pipeline.parag_pipeline import ParagPipeline
+        from src.pipeline.iterrag_pipeline import IterRAGPipeline
 
-        pipeline = ParagPipeline(
+        pipeline = IterRAGPipeline(
             planner=mock_planner,
             retriever=mock_retriever,
             generator=mock_generator,

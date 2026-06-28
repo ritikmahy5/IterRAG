@@ -1,4 +1,4 @@
-"""Standard distractor-setting eval: baseline vs PARAG.
+"""Standard distractor-setting eval: baseline vs IterRAG.
 
 Unlike run_eval_local.py (which pools every question's paragraphs into one global
 index — a harder, non-standard setting), this follows the official HotpotQA /
@@ -32,7 +32,7 @@ from src.evaluation.metrics import exact_match, f1_score, recall_at_k  # noqa: E
 from src.models.generator import Generator  # noqa: E402
 from src.models.planner import PlanStep, Planner  # noqa: E402
 from src.pipeline.baseline_pipeline import RAG_PROMPT  # noqa: E402
-from src.pipeline.parag_pipeline import FUSION_PROMPT, _fit_context  # noqa: E402
+from src.pipeline.iterrag_pipeline import FUSION_PROMPT, _fit_context  # noqa: E402
 from src.retrieval.dense import DenseRetriever  # noqa: E402
 from src.retrieval.hybrid import HybridRetriever  # noqa: E402
 from src.retrieval.sparse import SparseRetriever  # noqa: E402
@@ -113,7 +113,7 @@ for i in range(len(ds)):
     b_pred.append(gen.generate(RAG_PROMPT.format(context=bctx, question=q)))
     b_ret.append([r["chunk_id"] for r in btop])
 
-    # PARAG: plan -> multi-query hybrid retrieval -> dedup -> rerank -> aggregate.
+    # IterRAG: plan -> multi-query hybrid retrieval -> dedup -> rerank -> aggregate.
     plan_text = planner.generate_plan(q)
     try:
         steps = planner.parse_plan(plan_text)
@@ -147,7 +147,7 @@ def metrics(preds, rets):
 
 mb, mp = metrics(b_pred, b_ret), metrics(p_pred, p_ret)
 print("\n" + "=" * 72)
-print(f"{'metric':<10} {'baseline [95% CI]':>30} {'PARAG [95% CI]':>30}")
+print(f"{'metric':<10} {'baseline [95% CI]':>30} {'IterRAG [95% CI]':>30}")
 for k in ("em", "f1", "recall@5"):
     if k == "recall@5":
         print(f"{k:<10} {mb[k]:>30.3f} {mp[k]:>30.3f}")
@@ -161,8 +161,8 @@ out = Path("outputs") / f"distractor_{DATASET}_{GEN.split('/')[-1]}_{N}q.json"
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps({
     "setting": "standard-distractor-per-question", "n": len(golds), "generator": GEN,
-    "dataset": DATASET, "top_k": TOP_K, "baseline": mb, "parag": mp,
-    "samples": [{"gold": golds[i], "baseline": b_pred[i], "parag": p_pred[i]}
+    "dataset": DATASET, "top_k": TOP_K, "baseline": mb, "iterrag": mp,
+    "samples": [{"gold": golds[i], "baseline": b_pred[i], "iterrag": p_pred[i]}
                 for i in range(min(15, len(golds)))],
 }, indent=2))
 print(f"Wrote {out}")

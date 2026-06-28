@@ -1,4 +1,4 @@
-# PARAG — Plan-Augmented Retrieval-Augmented Generation
+# IterRAG — Plan-Augmented Retrieval-Augmented Generation
 
 A modular PyTorch-based RAG system that uses a **learned neural planner** to generate structured retrieval plans before retrieval, addressing the context fragmentation and coherence trade-offs in standard RAG pipelines.
 
@@ -6,7 +6,7 @@ A modular PyTorch-based RAG system that uses a **learned neural planner** to gen
 
 Standard RAG retrieves documents in a single shot before generation. This works for simple queries but fails on multi-hop reasoning tasks where the required information spans multiple documents and reasoning steps.
 
-PARAG introduces an explicit **planning phase** before retrieval:
+IterRAG introduces an explicit **planning phase** before retrieval:
 
 1. **Plan** — A lightweight T5-based neural planner decomposes the query into structured sub-queries with assigned retriever types and fusion weights
 2. **Retrieve** — A hybrid retriever (dense FAISS + sparse BM25 with learned fusion) executes each plan step
@@ -34,13 +34,13 @@ Query → [T5 Planner] → [(sub_q, ret_type, fusion_w), ...]
 
 ## Benchmarks
 
-![PARAG F1 reader scaling and PARAG-vs-baseline with 95% CIs](results/figures/parag_results.png)
+![IterRAG F1 reader scaling and IterRAG-vs-baseline with 95% CIs](results/figures/iterrag_results.png)
 
 **Verified results** — distractor protocol (retrieval over each question's own provided
 paragraphs), Qwen2.5 reader scaled 7B→32B, bootstrap 95% CIs, local models on cluster
 H200/V100, no API. Reproduce: `make eval` / `scripts/run_distractor.py`.
 
-| Dataset | Reader | Retrieval | Baseline F1 | **PARAG F1** |
+| Dataset | Reader | Retrieval | Baseline F1 | **IterRAG F1** |
 |---------|--------|-----------|-------------|--------------|
 | HotpotQA | 7B | top-5 | 0.480 | 0.590 |
 | HotpotQA | 32B | top-5 | 0.555 | 0.611 |
@@ -49,7 +49,7 @@ H200/V100, no API. Reproduce: `make eval` / `scripts/run_distractor.py`.
 | 2WikiMultihopQA | 32B | read-all | 0.584 | **0.658** |
 
 Two clean findings: **reader scale is the dominant lever** (biggest on the harder 2Wiki,
-+0.095 F1 at 7B→32B), and **PARAG's advantage is largest when retrieval is imperfect**
++0.095 F1 at 7B→32B), and **IterRAG's advantage is largest when retrieval is imperfect**
 (top-5: +0.06–0.11 F1) — it shrinks once all gold is fed, except on 2Wiki where reranking
 still adds +0.074 by fighting lost-in-the-middle on long multi-hop context.
 
@@ -62,8 +62,8 @@ built in this project: BeIR/hotpotqa, bge-large dense index, 32B reader, N=300):
 |--------|--------|-------------|------------|
 | PRISM | GPT-4o | 66.96 | — |
 | IRCoT | GPT-3 (175B) | 60.7 | — |
-| **PARAG + IRCoT (iterative)** | **Qwen2.5-32B** | **56.8** | **0.808** |
-| PARAG (parallel sub-queries) | Qwen2.5-32B | 52.7 | 0.705 |
+| **IterRAG + IRCoT (iterative)** | **Qwen2.5-32B** | **56.8** | **0.808** |
+| IterRAG (parallel sub-queries) | Qwen2.5-32B | 52.7 | 0.705 |
 | Baseline (single-shot) | Qwen2.5-32B | 47.0 | 0.705 |
 
 **We did not beat the zero-shot frontier — but we found the bottleneck, fixed it, and closed
@@ -86,10 +86,10 @@ above (F1 0.73) are an easier setting (gold handed to the reader), not a frontie
 | Config | HotpotQA F1 | 2Wiki F1 |
 |--------|-------------|----------|
 | baseline (single-shot) | 0.435 | 0.271 |
-| PARAG, trained planner + learned fusion | 0.506 | 0.378 |
-| **PARAG, trained planner + RRF** | **0.543** | **0.389** |
-| PARAG, trained planner + dense-only | 0.517 | 0.386 |
-| PARAG, **untrained** planner + learned fusion | 0.506 | 0.378 |
+| IterRAG, trained planner + learned fusion | 0.506 | 0.378 |
+| **IterRAG, trained planner + RRF** | **0.543** | **0.389** |
+| IterRAG, trained planner + dense-only | 0.517 | 0.386 |
+| IterRAG, **untrained** planner + learned fusion | 0.506 | 0.378 |
 
 Two findings that **revise the original design claims**:
 
@@ -102,14 +102,14 @@ Two findings that **revise the original design claims**:
 
 ### The benefit is generator- and depth-conditional (second generator: Llama-3.1-8B, N=200)
 
-| Dataset | Baseline F1 | PARAG F1 | Verdict |
+| Dataset | Baseline F1 | IterRAG F1 | Verdict |
 |---------|-------------|----------|---------|
-| HotpotQA | **0.496** | 0.463 | PARAG slightly **worse** |
-| 2WikiMultihopQA | 0.244 | **0.274** | PARAG **better** |
+| HotpotQA | **0.496** | 0.463 | IterRAG slightly **worse** |
+| 2WikiMultihopQA | 0.244 | **0.274** | IterRAG **better** |
 
-With a stronger single-shot reader (Llama-8B baseline F1 0.496 on HotpotQA), PARAG's extra
+With a stronger single-shot reader (Llama-8B baseline F1 0.496 on HotpotQA), IterRAG's extra
 retrieval adds noise and slightly hurts on the shallower task — but **still wins on the deeper
-2Wiki**. The robust takeaway across both generators: **PARAG helps most as reasoning depth
+2Wiki**. The robust takeaway across both generators: **IterRAG helps most as reasoning depth
 grows; on shallow tasks with a strong reader the benefit can vanish or flip.**
 
 > **Honesty note.** Earlier headline numbers (see `results/RESULTS.md` history) were measured
@@ -121,21 +121,21 @@ grows; on shallow tasks with a strong reader the benefit can vanish or flip.**
 ## Quick Start
 
 ```bash
-git clone https://github.com/ritikmahy5/PARAG.git
-cd PARAG
+git clone https://github.com/ritikmahy5/IterRAG.git
+cd IterRAG
 pip install -r requirements.txt
 
 # Download HotpotQA (90K train, 7.4K dev) into data/
 make data            # or: python3 scripts/download_data_hf.py
 
-# Reproduce the verified benchmark: baseline vs PARAG, side by side.
+# Reproduce the verified benchmark: baseline vs IterRAG, side by side.
 # Args: N_QUERIES  GENERATOR  MAX_CTX_CHARS  PLANNER  [DATASET]  [DEV_PATH]
 python3 scripts/run_eval_local.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner/final hotpotqa
 python3 scripts/run_eval_local.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner/final 2wikimultihop
 
 # Or call the pipelines directly (any HF model id works as the generator):
 python3 -c "from src.pipeline.orchestrator import run_baseline; run_baseline(dataset_name='hotpotqa', generator_model='Qwen/Qwen2.5-7B-Instruct', max_context_chars=4000)"
-python3 -c "from src.pipeline.orchestrator import run_parag; run_parag(dataset_name='hotpotqa', planner_path='checkpoints/planner/final', generator_model='Qwen/Qwen2.5-7B-Instruct', max_context_chars=4000)"
+python3 -c "from src.pipeline.orchestrator import run_iterrag; run_iterrag(dataset_name='hotpotqa', planner_path='checkpoints/planner/final', generator_model='Qwen/Qwen2.5-7B-Instruct', max_context_chars=4000)"
 ```
 
 On the Northeastern HPC cluster, submit as a batch job (auto-selects a free GPU):
@@ -155,12 +155,12 @@ bash scripts/run_train_cluster.sh  # Direct GPU node
 ## Project Structure
 
 ```
-PARAG/
+IterRAG/
 ├── src/
 │   ├── models/         planner, fusion, generator
 │   ├── data/           dataset, hotpotqa, wiki_multihop, preprocessing
 │   ├── retrieval/      dense (FAISS), sparse (BM25/TF-IDF), hybrid, indexing
-│   ├── pipeline/       baseline, parag (fusion + step-by-step), orchestrator
+│   ├── pipeline/       baseline, iterrag (fusion + step-by-step), orchestrator
 │   ├── training/       planner_trainer, fusion_trainer, losses
 │   └── evaluation/     metrics (EM, F1, recall@K, latency), reporter
 ├── configs/            Hydra config (7 yamls)
@@ -174,7 +174,7 @@ PARAG/
 
 ```bash
 make figure          # regenerate the results plot from results/verified_runs/ (no GPU)
-make eval            # baseline vs PARAG, HotpotQA, Qwen2.5-7B  (GPU recommended)
+make eval            # baseline vs IterRAG, HotpotQA, Qwen2.5-7B  (GPU recommended)
 make ablation        # planner x fusion sweep with bootstrap 95% CIs
 make erroranalysis   # per-example win/loss by question type and hop count
 make test            # 98 tests

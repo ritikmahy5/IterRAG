@@ -1,6 +1,6 @@
-"""Per-example error analysis: where does PARAG beat / lose to the baseline?
+"""Per-example error analysis: where does IterRAG beat / lose to the baseline?
 
-Runs the single-shot baseline and PARAG (RRF fusion, trained planner) on the same
+Runs the single-shot baseline and IterRAG (RRF fusion, trained planner) on the same
 queries, aligns predictions per example, and breaks the F1 delta down by question
 type and by hop count (number of distinct supporting-fact titles). Substantiates the
 "benefit grows with reasoning depth" story with per-example evidence rather than
@@ -22,7 +22,7 @@ import logging  # noqa: E402
 logging.basicConfig(level=logging.WARNING)
 
 from src.evaluation.metrics import exact_match, f1_score  # noqa: E402
-from src.pipeline.orchestrator import DATASET_LOADERS, run_baseline, run_parag  # noqa: E402
+from src.pipeline.orchestrator import DATASET_LOADERS, run_baseline, run_iterrag  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 200
 GEN = sys.argv[2] if len(sys.argv) > 2 else "Qwen/Qwen2.5-7B-Instruct"
@@ -42,7 +42,7 @@ common = dict(dataset_name=DATASET, dev_path=DEV, generator_model=GEN,
 
 print(f"error-analysis: N={N} gen={GEN} dataset={DATASET}", flush=True)
 b = run_baseline(**common)
-p = run_parag(planner_path=PLANNER, fusion="rrf", max_plan_steps=5, **common)
+p = run_iterrag(planner_path=PLANNER, fusion="rrf", max_plan_steps=5, **common)
 
 # Re-load the dataset in the same order to recover per-item metadata.
 ds = DATASET_LOADERS[DATASET](data_path=DEV, max_queries=N)
@@ -56,9 +56,9 @@ for i, item in enumerate(items):
     hops = len({t for t, _ in item.get("supporting_facts", [])})
     rows.append({
         "q": item["question"], "type": item.get("type", "") or "unknown",
-        "hops": hops, "gold": gold, "baseline": bp, "parag": pp,
-        "f1_base": fb, "f1_parag": fp, "delta": fp - fb,
-        "em_base": int(exact_match(bp, gold)), "em_parag": int(exact_match(pp, gold)),
+        "hops": hops, "gold": gold, "baseline": bp, "iterrag": pp,
+        "f1_base": fb, "f1_iterrag": fp, "delta": fp - fb,
+        "em_base": int(exact_match(bp, gold)), "em_iterrag": int(exact_match(pp, gold)),
     })
 
 
@@ -67,7 +67,7 @@ def bucket(rows):
     l = sum(1 for r in rows if r["delta"] < -WIN)
     t = len(rows) - w - l
     db = sum(r["f1_base"] for r in rows) / len(rows)
-    dp = sum(r["f1_parag"] for r in rows) / len(rows)
+    dp = sum(r["f1_iterrag"] for r in rows) / len(rows)
     return w, t, l, db, dp
 
 
@@ -76,25 +76,25 @@ def report(title, key):
     for r in rows:
         groups[r[key]].append(r)
     print(f"\n--- by {title} ---")
-    print(f"{key:<14} {'n':>4} {'win':>4} {'tie':>4} {'loss':>5} {'baseF1':>8} {'paragF1':>8}")
+    print(f"{key:<14} {'n':>4} {'win':>4} {'tie':>4} {'loss':>5} {'baseF1':>8} {'iterragF1':>8}")
     for g in sorted(groups, key=lambda x: str(x)):
         w, t, l, db, dp = bucket(groups[g])
         print(f"{str(g):<14} {len(groups[g]):>4} {w:>4} {t:>4} {l:>5} {db:>8.3f} {dp:>8.3f}")
 
 
 w, t, l, db, dp = bucket(rows)
-print(f"\noverall: n={len(rows)} win={w} tie={t} loss={l}  baseF1={db:.3f} paragF1={dp:.3f}")
+print(f"\noverall: n={len(rows)} win={w} tie={t} loss={l}  baseF1={db:.3f} iterragF1={dp:.3f}")
 report("question type", "type")
 report("hop count", "hops")
 
 wins = sorted([r for r in rows if r["delta"] > WIN], key=lambda r: -r["delta"])[:6]
 losses = sorted([r for r in rows if r["delta"] < -WIN], key=lambda r: r["delta"])[:6]
-print("\n=== biggest PARAG WINS (gold | baseline | parag) ===")
+print("\n=== biggest IterRAG WINS (gold | baseline | iterrag) ===")
 for r in wins:
-    print(f"[{r['type']},{r['hops']}h] {r['gold'][:30]} | {r['baseline'][:30]} | {r['parag'][:30]}")
-print("\n=== biggest PARAG LOSSES (gold | baseline | parag) ===")
+    print(f"[{r['type']},{r['hops']}h] {r['gold'][:30]} | {r['baseline'][:30]} | {r['iterrag'][:30]}")
+print("\n=== biggest IterRAG LOSSES (gold | baseline | iterrag) ===")
 for r in losses:
-    print(f"[{r['type']},{r['hops']}h] {r['gold'][:30]} | {r['baseline'][:30]} | {r['parag'][:30]}")
+    print(f"[{r['type']},{r['hops']}h] {r['gold'][:30]} | {r['baseline'][:30]} | {r['iterrag'][:30]}")
 
 out = Path("outputs") / f"erroranalysis_{DATASET}_{GEN.split('/')[-1]}_{N}q.json"
 out.write_text(json.dumps({"config": {"n": N, "gen": GEN, "dataset": DATASET}, "rows": rows}, indent=2))

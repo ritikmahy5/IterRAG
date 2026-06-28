@@ -18,7 +18,7 @@
     "gen_max_prompt_chars": 4541,
     "gen_api_failures": 0
   },
-  "parag": {
+  "iterrag": {
     "em": 0.17,
     "f1": 0.2742420634920634,
     "count": 200,
@@ -32,7 +32,7 @@
     "gen_api_failures": 0
   },
   "baseline_wall_s": 104.0,
-  "parag_wall_s": 223.3,
+  "iterrag_wall_s": 223.3,
   "baseline_latency": {
     "retrieval": {
       "mean": 5.314341690391302,
@@ -47,7 +47,7 @@
       "total": 99467.27292984724
     }
   },
-  "parag_latency": {
+  "iterrag_latency": {
     "planning": {
       "mean": 632.3110451968387,
       "p50": 625.5824007093906,
@@ -71,77 +71,77 @@
     {
       "gold": "Ma\u0142gorzata Braunek",
       "baseline": "cannot answer",
-      "parag": "There is no information."
+      "iterrag": "There is no information."
     },
     {
       "gold": "The Mask Of Fu Manchu",
       "baseline": "cannot answer",
-      "parag": "The Mask Of Fu Manchu."
+      "iterrag": "The Mask Of Fu Manchu."
     },
     {
       "gold": "12 June 1516",
       "baseline": "cannot answer",
-      "parag": "Not specified in documents."
+      "iterrag": "Not specified in documents."
     },
     {
       "gold": "Myanmar Motion Picture Academy Awards",
       "baseline": "cannot answer",
-      "parag": "Maung Wunna's first feature award."
+      "iterrag": "Maung Wunna's first feature award."
     },
     {
       "gold": "Missoula, Montana",
       "baseline": "Cannot answer.",
-      "parag": "No information provided."
+      "iterrag": "No information provided."
     },
     {
       "gold": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
       "baseline": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
-      "parag": "Charles Armand Ren\u00e9 de La Tr\u00e9moille"
+      "iterrag": "Charles Armand Ren\u00e9 de La Tr\u00e9moille"
     },
     {
       "gold": "Gala\u021bi",
       "baseline": "Galati, Romania",
-      "parag": "Bucharest"
+      "iterrag": "Bucharest"
     },
     {
       "gold": "no",
       "baseline": "No they are not.",
-      "parag": "No"
+      "iterrag": "No"
     },
     {
       "gold": "El Extra\u00f1o Viaje",
       "baseline": "Love In Pawn",
-      "parag": "Love In Pawn"
+      "iterrag": "Love In Pawn"
     },
     {
       "gold": "Ptolemy IX Lathyros",
       "baseline": "Antiochus IX",
-      "parag": "Antiochus IX"
+      "iterrag": "Antiochus IX"
     },
     {
       "gold": "The Working Class Goes To Heaven",
       "baseline": "Crimen A Las Tres",
-      "parag": "Luis Saslavsky died first."
+      "iterrag": "Luis Saslavsky died first."
     },
     {
       "gold": "Once A Gentleman",
       "baseline": "Once A Gentleman",
-      "parag": "Once A Gentleman"
+      "iterrag": "Once A Gentleman"
     },
     {
       "gold": "The Trial Of Joan Of Arc",
       "baseline": "Il Seduttore",
-      "parag": "The Trial Of Joan Of Arc"
+      "iterrag": "The Trial Of Joan Of Arc"
     },
     {
       "gold": "Brooklyn",
       "baseline": "cannot answer",
-      "parag": "There is no information."
+      "iterrag": "There is no information."
     },
     {
       "gold": "stroke",
       "baseline": "cannot answer",
-      "parag": "There is no information."
+      "iterrag": "There is no information."
     }
   ]
 }

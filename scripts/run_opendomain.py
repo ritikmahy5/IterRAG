@@ -1,4 +1,4 @@
-"""Open-domain (full-Wikipedia) eval: baseline vs PARAG over the BeIR/hotpotqa
+"""Open-domain (full-Wikipedia) eval: baseline vs IterRAG over the BeIR/hotpotqa
 5.2M-passage corpus — the like-for-like setting used by PRISM / IRCoT.
 
 Retrieval is over the prebuilt global FAISS index (build_opendomain_index.py),
@@ -32,7 +32,7 @@ from src.evaluation.metrics import exact_match, f1_score  # noqa: E402
 from src.models.generator import Generator  # noqa: E402
 from src.models.planner import PlanStep, Planner  # noqa: E402
 from src.pipeline.baseline_pipeline import RAG_PROMPT  # noqa: E402
-from src.pipeline.parag_pipeline import FUSION_PROMPT, _fit_context  # noqa: E402
+from src.pipeline.iterrag_pipeline import FUSION_PROMPT, _fit_context  # noqa: E402
 from src.pipeline.iterative import iterative_retrieve_reason  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
@@ -41,7 +41,7 @@ TOP_K = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 MAX_CTX = int(sys.argv[4]) if len(sys.argv) > 4 else 6000
 PLANNER = sys.argv[5] if len(sys.argv) > 5 else "checkpoints/planner_h200/best"
 IDX = Path(sys.argv[6] if len(sys.argv) > 6 else "data/opendomain/hotpotqa")
-MODE = sys.argv[7] if len(sys.argv) > 7 else "ircot"  # "parag" (parallel) | "ircot" (iterative)
+MODE = sys.argv[7] if len(sys.argv) > 7 else "ircot"  # "iterrag" (parallel) | "ircot" (iterative)
 MAX_ITER = 3
 DEV = "data/hotpotqa/hotpot_dev_distractor_v1.json"
 B = 1000
@@ -113,7 +113,7 @@ for qi, item in enumerate(data):
         ptitles = {d["title"] for d in docs}
         p_recall.append(len(ptitles & gold_titles) / len(gold_titles) if gold_titles else 0.0)
     else:
-        # PARAG (parallel): plan -> multi-query retrieval -> dedup -> rerank -> aggregate.
+        # IterRAG (parallel): plan -> multi-query retrieval -> dedup -> rerank -> aggregate.
         try:
             steps = planner.parse_plan(planner.generate_plan(q))
         except ValueError:
@@ -148,7 +148,7 @@ def metrics(preds, rec):
             "recall": sum(rec) / len(rec) if rec else 0.0}
 
 
-sys_label = "IRCoT" if MODE == "ircot" else "PARAG"
+sys_label = "IRCoT" if MODE == "ircot" else "IterRAG"
 mb, mp = metrics(b_pred, b_recall), metrics(p_pred, p_recall)
 print("\n" + "=" * 72)
 print(f"{'metric':<10}{'baseline [95% CI]':>30}{sys_label + ' [95% CI]':>30}")
@@ -163,7 +163,7 @@ out = Path("outputs") / f"opendomain_{MODE}_hotpotqa_{GEN.split('/')[-1]}_{N}q.j
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps({"setting": "open-domain-fullwiki-beir", "mode": MODE, "n": len(golds),
     "generator": GEN, "top_k": TOP_K, "embed_model": meta["embed_model"],
-    "baseline": mb, "parag": mp,
-    "samples": [{"gold": golds[i], "baseline": b_pred[i], "parag": p_pred[i]} for i in range(min(15, len(golds)))]},
+    "baseline": mb, "iterrag": mp,
+    "samples": [{"gold": golds[i], "baseline": b_pred[i], "iterrag": p_pred[i]} for i in range(min(15, len(golds)))]},
     indent=2))
 print(f"Wrote {out}")

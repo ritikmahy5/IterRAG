@@ -1,19 +1,19 @@
-# PARAG Benchmark Results
+# IterRAG Benchmark Results
 
 ## ✅ Verified results (post-fix, June 2026)
 
 These are the numbers to cite. Everything below was re-run end-to-end **after** the
 critical retrieval/context fixes (chunk `text` was previously dropped at index time, so
-the LLM saw title-only context). Identical config for baseline and PARAG, on
+the LLM saw title-only context). Identical config for baseline and IterRAG, on
 Northeastern HPC V100-32GB GPUs, local models, no API.
 
-### 🏆 Headline — reader scaling on the distractor protocol (best PARAG F1)
+### 🏆 Headline — reader scaling on the distractor protocol (best IterRAG F1)
 
 Distractor protocol (retrieval restricted to each question's own provided paragraphs).
 Reader scaled 7B → 32B; "read-all" feeds all provided paragraphs (recall = 1.0, pure
 reading-comprehension ceiling). N=300 for 32B, N=500 for 7B; bootstrap 95% CIs.
 
-| Dataset | Reader | Retrieval | Baseline F1 | **PARAG F1** | Δ |
+| Dataset | Reader | Retrieval | Baseline F1 | **IterRAG F1** | Δ |
 |---------|--------|-----------|-------------|--------------|---|
 | HotpotQA | 7B | top-5 of ~10 | 0.480 | 0.590 | +0.110 |
 | HotpotQA | 32B | top-5 of ~10 | 0.555 | 0.611 | +0.056 |
@@ -22,12 +22,12 @@ reading-comprehension ceiling). N=300 for 32B, N=500 for 7B; bootstrap 95% CIs.
 | 2WikiMultihopQA | 32B | top-5 of ~10 | 0.447 | 0.542 | +0.095 |
 | 2WikiMultihopQA | 32B | read-all | 0.584 | **0.658** | +0.074 |
 
-Best PARAG F1: **HotpotQA 0.732, 2Wiki 0.658** (32B, read-all). Two clean findings:
+Best IterRAG F1: **HotpotQA 0.732, 2Wiki 0.658** (32B, read-all). Two clean findings:
 - **Reader scale is the dominant lever**, especially on the harder 2Wiki (+0.095 F1 going
   7B→32B at fixed retrieval).
-- **PARAG's advantage is largest when retrieval is imperfect** (top-5: +0.06–0.11 F1) and
+- **IterRAG's advantage is largest when retrieval is imperfect** (top-5: +0.06–0.11 F1) and
   shrinks once all gold is fed (read-all HotpotQA: +0.02, CIs overlap) — *except* on 2Wiki,
-  where PARAG still adds +0.074 even with all paragraphs present, because reranking/aggregation
+  where IterRAG still adds +0.074 even with all paragraphs present, because reranking/aggregation
   fights lost-in-the-middle on long multi-hop context.
 
 ### ⚖️ Frontier comparison — open-domain (like-for-like), honest verdict
@@ -40,8 +40,8 @@ HotpotQA, full-Wikipedia open-domain (BeIR/hotpotqa 5.2M passages, bge-large den
 | PRISM | GPT-4o | 54.2 / 66.96 | — |
 | DSP | GPT-3.5 | 51.4 / 62.9 | — |
 | IRCoT | GPT-3 (175B) | 49.3 / 60.7 | — |
-| **PARAG + IRCoT (iterative)** | **Qwen2.5-32B** | **43.3 / 56.8** | **0.808** |
-| PARAG (parallel sub-queries) | Qwen2.5-32B | 39.3 / 52.7 | 0.705 |
+| **IterRAG + IRCoT (iterative)** | **Qwen2.5-32B** | **43.3 / 56.8** | **0.808** |
+| IterRAG (parallel sub-queries) | Qwen2.5-32B | 39.3 / 52.7 | 0.705 |
 | Baseline (single-shot) | Qwen2.5-32B | 34.0 / 47.0 | 0.705 |
 
 **Did we beat the zero-shot frontier? No — but we identified the bottleneck, fixed it, and
@@ -66,7 +66,7 @@ retrieval is the fix. Reproduce: `scripts/build_opendomain_index.py` then
 
 ### Standard distractor protocol — 7B reader (N=500, prior headline)
 
-| Dataset | Baseline EM / F1 [95% CI] | PARAG EM / F1 [95% CI] | Recall@5 b/p |
+| Dataset | Baseline EM / F1 [95% CI] | IterRAG EM / F1 [95% CI] | Recall@5 b/p |
 |---------|---------------------------|------------------------|--------------|
 | HotpotQA | 0.382 / 0.480 [0.441, 0.524] | **0.458 / 0.590** [0.552, 0.628] | 0.817 / 0.852 |
 | 2WikiMultihopQA | 0.312 / 0.374 [0.334, 0.417] | **0.378 / 0.447** [0.406, 0.487] | 0.796 / 0.769 |
@@ -74,9 +74,9 @@ retrieval is the fix. Reproduce: `scripts/build_opendomain_index.py` then
 ### Open-corpus setting (harder; all questions' paragraphs pooled into one index, N=500)
 
 Recall is the bottleneck here (~0.6–0.7), so absolute F1 is lower — but the *relative*
-PARAG advantage and all component conclusions below are unchanged.
+IterRAG advantage and all component conclusions below are unchanged.
 
-| Dataset | Baseline EM / F1 [95% CI] | PARAG EM / F1 [95% CI] | Significant? |
+| Dataset | Baseline EM / F1 [95% CI] | IterRAG EM / F1 [95% CI] | Significant? |
 |---------|---------------------------|------------------------|--------------|
 | HotpotQA | 0.344 / 0.435 [0.396, 0.479] | **0.422 / 0.543** [0.505, 0.583] | ✅ disjoint F1 CIs |
 | 2WikiMultihopQA | 0.216 / 0.271 [0.234, 0.308] | **0.328 / 0.389** [0.350, 0.428] | ✅ disjoint F1 CIs |
@@ -89,10 +89,10 @@ were an artifact of weak flan-t5 generators collapsing to single-token yes/no, n
 | Config | HotpotQA F1 | 2Wiki F1 | Recall@5 (Hotpot) |
 |--------|-------------|----------|-------------------|
 | baseline (single-shot) | 0.435 [0.396, 0.479] | 0.271 [0.234, 0.308] | 0.730 |
-| PARAG trained planner + learned fusion | 0.506 [0.464, 0.547] | 0.378 [0.340, 0.419] | 0.708 |
-| **PARAG trained planner + RRF** | **0.543 [0.505, 0.583]** | **0.389 [0.350, 0.428]** | 0.738 |
-| PARAG trained planner + dense-only | 0.517 [0.478, 0.557] | 0.386 [0.345, 0.428] | 0.730 |
-| PARAG **untrained** planner + learned fusion | 0.506 [0.467, 0.547] | 0.378 [0.337, 0.422] | 0.708 |
+| IterRAG trained planner + learned fusion | 0.506 [0.464, 0.547] | 0.378 [0.340, 0.419] | 0.708 |
+| **IterRAG trained planner + RRF** | **0.543 [0.505, 0.583]** | **0.389 [0.350, 0.428]** | 0.738 |
+| IterRAG trained planner + dense-only | 0.517 [0.478, 0.557] | 0.386 [0.345, 0.428] | 0.730 |
+| IterRAG **untrained** planner + learned fusion | 0.506 [0.467, 0.547] | 0.378 [0.337, 0.422] | 0.708 |
 
 **Findings that revise the original design claims:**
 
@@ -100,26 +100,26 @@ were an artifact of weak flan-t5 generators collapsing to single-token yes/no, n
    Recall@5 (0.738 vs 0.708). The "96.6% val acc" was relevance-pair accuracy that did not
    transfer downstream. → This supersedes "Key Finding #3" below, which is **incorrect**.
 2. **The trained 90K-trace planner gives no measurable gain** over the untrained t5-small
-   single-step fallback (identical F1, identical Recall). The benefit of PARAG comes from
+   single-step fallback (identical F1, identical Recall). The benefit of IterRAG comes from
    **multi-query retrieval + context aggregation**, not learned decomposition or fusion.
 
 ### Second generator (Llama-3.1-8B-Instruct, N=200) — benefit is depth-conditional
 
-| Dataset | Baseline EM / F1 | PARAG EM / F1 | Verdict |
+| Dataset | Baseline EM / F1 | IterRAG EM / F1 | Verdict |
 |---------|------------------|---------------|---------|
-| HotpotQA | 0.290 / **0.496** | 0.255 / 0.463 | PARAG slightly **worse** |
-| 2WikiMultihopQA | 0.150 / 0.244 | **0.170 / 0.274** | PARAG **better** |
+| HotpotQA | 0.290 / **0.496** | 0.255 / 0.463 | IterRAG slightly **worse** |
+| 2WikiMultihopQA | 0.150 / 0.244 | **0.170 / 0.274** | IterRAG **better** |
 
-Llama-8B is a stronger single-shot reader on HotpotQA (baseline F1 0.496), and there PARAG's
+Llama-8B is a stronger single-shot reader on HotpotQA (baseline F1 0.496), and there IterRAG's
 extra retrieval adds noise and slightly hurts — but it **still wins on the deeper 2Wiki**.
-Robust takeaway across both generators: **PARAG helps most as reasoning depth grows; on
+Robust takeaway across both generators: **IterRAG helps most as reasoning depth grows; on
 shallow tasks with a strong reader the benefit can vanish or flip.**
 
 Reproduce: `python3 scripts/run_ablation.py 500 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner_h200/best <dataset>`.
 Raw: `outputs/ablation_{hotpotqa,2wikimultihop}_Qwen2.5-7B-Instruct_500q.json`,
 `outputs/eval_{hotpotqa,2wikimultihop}_Llama-3.1-8B-Instruct_200q.json`.
 
-### Error analysis — *where* PARAG helps (Qwen-7B, N=200, per-example F1 delta)
+### Error analysis — *where* IterRAG helps (Qwen-7B, N=200, per-example F1 delta)
 
 A win/loss is a per-example F1 change > 0.05. The gain is not uniform — it concentrates
 in **multi-entity (comparison) questions** and **deeper hop counts**, and is flat-to-negative
@@ -127,7 +127,7 @@ on single-chain questions where one good retrieval already suffices.
 
 **By hop count (2WikiMultihopQA):**
 
-| Hops | n | win / tie / loss | Baseline F1 → PARAG F1 |
+| Hops | n | win / tie / loss | Baseline F1 → IterRAG F1 |
 |------|---|------------------|------------------------|
 | 2 | 160 | 22 / 128 / 10 | 0.270 → 0.326 (**+0.056**) |
 | 4 | 40 | 10 / 27 / 3 | 0.383 → 0.558 (**+0.175**) |
@@ -137,7 +137,7 @@ The 4-hop gain is ~3× the 2-hop gain — direct per-example evidence that the a
 
 **By question type (consistent across both datasets):**
 
-| Type | Dataset | Baseline F1 → PARAG F1 |
+| Type | Dataset | Baseline F1 → IterRAG F1 |
 |------|---------|------------------------|
 | comparison | HotpotQA | 0.424 → **0.694** (+0.27) |
 | comparison | 2Wiki | 0.438 → **0.651** (+0.21) |
@@ -149,8 +149,8 @@ The 4-hop gain is ~3× the 2-hop gain — direct per-example evidence that the a
 **Mechanism.** Comparison / multi-entity questions need evidence about *two or more*
 entities — multi-query retrieval gathers all of it, and the baseline often returns
 "cannot answer." Single-chain questions (bridge, compositional) need one good hop;
-there PARAG's extra retrieved context can introduce a distractor and *lower* F1 (most
-PARAG losses are bridge/compositional where the baseline was already correct). This is
+there IterRAG's extra retrieved context can introduce a distractor and *lower* F1 (most
+IterRAG losses are bridge/compositional where the baseline was already correct). This is
 the same mechanism behind the Llama HotpotQA regression above.
 
 Reproduce: `python3 scripts/error_analysis.py 200 Qwen/Qwen2.5-7B-Instruct 4000 checkpoints/planner_h200/best <dataset>`.
@@ -174,7 +174,7 @@ FusionMLP: 96.6% val accuracy, trained on 9,759 (dense, sparse) → relevance pa
 
 ## Summary Table
 
-| Run | Generator | Planner | Fusion | Dataset | Q | Base EM | PARAG EM | Base F1 | PARAG F1 | R@5 |
+| Run | Generator | Planner | Fusion | Dataset | Q | Base EM | IterRAG EM | Base F1 | IterRAG F1 | R@5 |
 |-----|-----------|---------|--------|---------|---|---------|----------|---------|----------|-----|
 | 10 | flan-t5-base 250M | Trained 90K | Learned | HotpotQA | 30 | 0.1667 | 0.1333 | 0.1667 | 0.1333 | 0.77 |
 | 9 ★ | deepseek-chat ★tuned | Trained 90K | RRF | HotpotQA | 30 | 0.2000 | **0.3667** | 0.2357 | **0.5781** | 0.77 |
@@ -193,16 +193,16 @@ FusionMLP: 96.6% val accuracy, trained on 9,759 (dense, sparse) → relevance pa
 
 ## Key Findings
 
-### 1. PARAG's advantage grows with reasoning depth
+### 1. IterRAG's advantage grows with reasoning depth
 
-| Dataset | Avg Hops | Baseline EM | PARAG EM | PARAG/Baseline |
+| Dataset | Avg Hops | Baseline EM | IterRAG EM | IterRAG/Baseline |
 |---------|----------|-------------|----------|----------------|
 | 2WikiMultihopQA (real) | 2.4 | 0.0000 | **0.1000** | ∞ |
 | HotpotQA (DeepSeek tuned) | 2.1 | 0.2000 | **0.3667** | 1.83x |
 | HotpotQA (flan-t5-base) | 2.1 | 0.1500 | **0.1900** | 1.27x |
 
 On deep multi-hop (2WikiMultihopQA), baseline gets zero because single-shot RAG can't
-decompose chains like "Who is the mother of the director of film X?" PARAG's plan-based
+decompose chains like "Who is the mother of the director of film X?" IterRAG's plan-based
 retrieval correctly sequences the hops and the aggregated context provides the complete chain.
 
 ### 2. Generation quality dominates at small scale
@@ -210,7 +210,7 @@ retrieval correctly sequences the hops and the aggregated context provides the c
 With 77M-250M local models, the generator bottleneck dwarfs retrieval improvements.
 The untrained planner (single-step fallback) often outperforms the trained multi-step
 planner because the small generator can't stitch fragmented context back together.
-With GPT-4-class generation (DeepSeek, Run 9), PARAG achieves 0.58 F1 — the highest
+With GPT-4-class generation (DeepSeek, Run 9), IterRAG achieves 0.58 F1 — the highest
 single-run F1 across all experiments.
 
 ### 3. Learned fusion improves retrieval — ❌ RETRACTED
@@ -224,7 +224,7 @@ single-run F1 across all experiments.
 ### 4. Prompt tuning is high-leverage
 
 Adding 2 few-shot examples + "Answer in 1-5 words" to DeepSeek prompts
-improved PARAG EM from 0.04 to 0.37 — a 9x improvement for 10 minutes of work.
+improved IterRAG EM from 0.04 to 0.37 — a 9x improvement for 10 minutes of work.
 
 ---
 
@@ -261,7 +261,7 @@ No step-by-step reasoning; eliminates context fragmentation.
 
 ```bash
 make data                                   # download HotpotQA into data/
-make eval     N=500 DATASET=hotpotqa        # baseline vs PARAG (GPU)
+make eval     N=500 DATASET=hotpotqa        # baseline vs IterRAG (GPU)
 make ablation N=500 DATASET=2wikimultihop   # planner x fusion sweep + CIs
 make erroranalysis N=200                    # per-example win/loss breakdown
 make figure                                 # regenerate the README plot
@@ -280,6 +280,6 @@ All SLURM output preserved in `results/logs/`. Key jobs:
 | Job | Type | Result |
 |-----|------|--------|
 | 7470548 | Training (H200) | 3 epochs, 5.3 min, loss 0.0006 |
-| 7470590 | Eval (H200, untrained) | Baseline vs PARAG step-by-step |
+| 7470590 | Eval (H200, untrained) | Baseline vs IterRAG step-by-step |
 | 7470658 | Eval (H200, trained) | Fixed recall, flan-t5-base |
 | 7470713 | Eval (H200, fusion) | Plan-Aggregated Context breakthrough |

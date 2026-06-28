@@ -6,7 +6,7 @@ set -euo pipefail
 
 pip install -q -r requirements.txt 2>/dev/null
 
-echo "=== PARAG Planner (Cluster) ==="
+echo "=== IterRAG Planner (Cluster) ==="
 echo "GPU: $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || echo 'none')"
 echo ""
 

@@ -1,16 +1,16 @@
-"""Ablation + bootstrap-CI harness for PARAG.
+"""Ablation + bootstrap-CI harness for IterRAG.
 
-Runs a single-shot baseline and several PARAG configurations on the same query
+Runs a single-shot baseline and several IterRAG configurations on the same query
 budget, then reports per-config EM/F1 with bootstrap 95% confidence intervals so
-the baseline-vs-PARAG gap (and each component's contribution) is statistically
+the baseline-vs-IterRAG gap (and each component's contribution) is statistically
 legible rather than a single point estimate.
 
 Configs:
   baseline                  single-shot RAG
-  parag-learned (trained)   trained planner + learned FusionMLP   <- main system
-  parag-rrf     (trained)   trained planner + RRF fusion
-  parag-dense   (trained)   trained planner + dense-only retrieval
-  parag-learned (untrained) untrained t5-small planner + learned fusion
+  iterrag-learned (trained)   trained planner + learned FusionMLP   <- main system
+  iterrag-rrf     (trained)   trained planner + RRF fusion
+  iterrag-dense   (trained)   trained planner + dense-only retrieval
+  iterrag-learned (untrained) untrained t5-small planner + learned fusion
 
 Usage:
   python3 scripts/run_ablation.py [N] [GEN] [MAX_CTX] [TRAINED_PLANNER] [DATASET] [DEV_PATH]
@@ -30,7 +30,7 @@ warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.WARNING, format="%(asctime)s [%(levelname)s] %(message)s")
 
 from src.evaluation.metrics import exact_match, f1_score  # noqa: E402
-from src.pipeline.orchestrator import run_baseline, run_parag  # noqa: E402
+from src.pipeline.orchestrator import run_baseline, run_iterrag  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
 GEN = sys.argv[2] if len(sys.argv) > 2 else "Qwen/Qwen2.5-7B-Instruct"
@@ -93,21 +93,21 @@ t0 = time.time()
 print("[1/5] baseline", flush=True)
 rows.append(evaluate("baseline", run_baseline(**common)))
 
-print("[2/5] parag trained+learned", flush=True)
-rows.append(evaluate("parag trained+learned",
-                     run_parag(planner_path=TRAINED, fusion="learned", max_plan_steps=5, **common)))
+print("[2/5] iterrag trained+learned", flush=True)
+rows.append(evaluate("iterrag trained+learned",
+                     run_iterrag(planner_path=TRAINED, fusion="learned", max_plan_steps=5, **common)))
 
-print("[3/5] parag trained+rrf", flush=True)
-rows.append(evaluate("parag trained+rrf",
-                     run_parag(planner_path=TRAINED, fusion="rrf", max_plan_steps=5, **common)))
+print("[3/5] iterrag trained+rrf", flush=True)
+rows.append(evaluate("iterrag trained+rrf",
+                     run_iterrag(planner_path=TRAINED, fusion="rrf", max_plan_steps=5, **common)))
 
-print("[4/5] parag trained+dense", flush=True)
-rows.append(evaluate("parag trained+dense",
-                     run_parag(planner_path=TRAINED, fusion="dense", max_plan_steps=5, **common)))
+print("[4/5] iterrag trained+dense", flush=True)
+rows.append(evaluate("iterrag trained+dense",
+                     run_iterrag(planner_path=TRAINED, fusion="dense", max_plan_steps=5, **common)))
 
-print("[5/5] parag untrained+learned", flush=True)
-rows.append(evaluate("parag untrained+learned",
-                     run_parag(planner_path=UNTRAINED, fusion="learned", max_plan_steps=5, **common)))
+print("[5/5] iterrag untrained+learned", flush=True)
+rows.append(evaluate("iterrag untrained+learned",
+                     run_iterrag(planner_path=UNTRAINED, fusion="learned", max_plan_steps=5, **common)))
 
 print("\n" + "=" * 78)
 print(f"{'config':<26} {'EM (95% CI)':>22} {'F1 (95% CI)':>22}  R@5")

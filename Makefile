@@ -26,7 +26,7 @@ train-planner:
 train-fusion:
 	python -m src.training.fusion_trainer model=fusion_mlp data=hotpotqa
 
-# Baseline vs PARAG side by side (GPU recommended for 7B-class generators).
+# Baseline vs IterRAG side by side (GPU recommended for 7B-class generators).
 eval:
 	python3 scripts/run_eval_local.py $(N) $(GEN) $(MAX_CTX) $(PLANNER) $(DATASET)
 

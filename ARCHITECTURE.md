@@ -1,4 +1,4 @@
-# PARAG Architecture
+# IterRAG Architecture
 
 > **Status key:** `[done]` = implemented, `[planned]` = specified but not yet built.
 
@@ -94,7 +94,7 @@ class FusionMLP(nn.Module):
 - Loss: Binary cross-entropy (relevant vs. non-relevant chunks)
 - **Empirical:** despite high relevance-pair val accuracy, RRF beats this MLP on
   downstream F1 *and* Recall@5 — so **RRF is the default**, learned fusion is opt-in
-  (`run_parag(fusion="learned")`).
+  (`run_iterrag(fusion="learned")`).
 
 ### 3. Reasoning Engine + Pipeline (`src/pipeline/`) `[done]`
 
@@ -141,7 +141,7 @@ Answer the question concisely. For HotpotQA format: provide answer and list supp
 Orchestrator
 ├── BaselinePipeline     # Single dense retrieval → LLM answer
 │   └── query → retrieve → generate
-└── ParagPipeline        # Plan → retrieve per step → reason → synthesize
+└── IterRAGPipeline        # Plan → retrieve per step → reason → synthesize
     └── query → plan → [retrieve → reason]*N → synthesize
 ```
 

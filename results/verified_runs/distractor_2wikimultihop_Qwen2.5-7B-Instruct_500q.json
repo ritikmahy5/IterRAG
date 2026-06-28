@@ -17,7 +17,7 @@
     ],
     "recall@5": 0.796
   },
-  "parag": {
+  "iterrag": {
     "em": 0.378,
     "em_ci": [
       0.332,
@@ -34,77 +34,77 @@
     {
       "gold": "Ma\u0142gorzata Braunek",
       "baseline": "Xawery \u017bu\u0142awski",
-      "parag": "Xawery \u017bu\u0142awski"
+      "iterrag": "Xawery \u017bu\u0142awski"
     },
     {
       "gold": "The Mask Of Fu Manchu",
       "baseline": "cannot answer",
-      "parag": "The Mask of Fu Manchu"
+      "iterrag": "The Mask of Fu Manchu"
     },
     {
       "gold": "12 June 1516",
       "baseline": "cannot answer",
-      "parag": "1382"
+      "iterrag": "1382"
     },
     {
       "gold": "Myanmar Motion Picture Academy Awards",
       "baseline": "cannot answer",
-      "parag": "no information"
+      "iterrag": "no information"
     },
     {
       "gold": "Missoula, Montana",
       "baseline": "cannot answer",
-      "parag": "USA"
+      "iterrag": "USA"
     },
     {
       "gold": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
       "baseline": "Charles Armand Ren\u00e9 de La Tr\u00e9moille",
-      "parag": "Charles Armand Ren\u00e9 de La Tr\u00e9moille"
+      "iterrag": "Charles Armand Ren\u00e9 de La Tr\u00e9moille"
     },
     {
       "gold": "Gala\u021bi",
       "baseline": "cannot answer",
-      "parag": "Bucharest"
+      "iterrag": "Bucharest"
     },
     {
       "gold": "no",
       "baseline": "no",
-      "parag": "no"
+      "iterrag": "no"
     },
     {
       "gold": "El Extra\u00f1o Viaje",
       "baseline": "El extra\u00f1o viaje",
-      "parag": "Love In Pawn"
+      "iterrag": "Love In Pawn"
     },
     {
       "gold": "Ptolemy IX Lathyros",
       "baseline": "cannot answer",
-      "parag": "Antiochus IX"
+      "iterrag": "Antiochus IX"
     },
     {
       "gold": "The Working Class Goes To Heaven",
       "baseline": "cannot answer",
-      "parag": "Crimen A Las Tres"
+      "iterrag": "Crimen A Las Tres"
     },
     {
       "gold": "Once A Gentleman",
       "baseline": "John Sturges",
-      "parag": "John Sturges"
+      "iterrag": "John Sturges"
     },
     {
       "gold": "The Trial Of Joan Of Arc",
       "baseline": "The Trial of Joan of Arc",
-      "parag": "The Trial of Joan of Arc"
+      "iterrag": "The Trial of Joan of Arc"
     },
     {
       "gold": "Brooklyn",
       "baseline": "cannot answer",
-      "parag": "Burns"
+      "iterrag": "Burns"
     },
     {
       "gold": "stroke",
       "baseline": "cannot answer",
-      "parag": "Not mentioned"
+      "iterrag": "Not mentioned"
     }
   ]
 }

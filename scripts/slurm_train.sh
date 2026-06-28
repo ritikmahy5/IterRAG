@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=parag-planner
+#SBATCH --job-name=iterrag-planner
 #SBATCH --output=logs/planner_%j.out
 #SBATCH --error=logs/planner_%j.err
 #SBATCH --time=4:00:00
@@ -10,20 +10,20 @@
 
 set -euo pipefail
 
-echo "=== PARAG Planner Training ==="
+echo "=== IterRAG Planner Training ==="
 echo "Job ID: $SLURM_JOB_ID"
 echo "Node: $(hostname)"
 echo "Date: $(date)"
 echo ""
 
 # Activate environment (adjust path)
-source ~/miniconda3/bin/activate parag || conda activate parag
+source ~/miniconda3/bin/activate iterrag || conda activate iterrag
 
 # Verify GPU
 nvidia-smi
 echo ""
 
-cd ~/PARAG || cd "$(dirname "$0")/.."
+cd ~/IterRAG || cd "$(dirname "$0")/.."
 
 # Download data if needed
 if [ ! -f data/hotpotqa/hotpot_train_v1.1.json ]; then

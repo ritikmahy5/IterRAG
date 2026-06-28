@@ -73,7 +73,7 @@ class BaselinePipeline:
             top_results = results[:self.top_k]
             retrieved = [r["chunk_id"] for r in top_results]
 
-            from src.pipeline.parag_pipeline import _fit_context
+            from src.pipeline.iterrag_pipeline import _fit_context
             context_parts = [
                 f"[{r['title']}] {r.get('text', '')}" for r in top_results
             ]

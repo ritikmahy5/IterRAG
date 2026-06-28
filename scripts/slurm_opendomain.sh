@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=parag-od
+#SBATCH --job-name=iterrag-od
 #SBATCH --output=logs/od_%j.out
 #SBATCH --error=logs/od_%j.err
 #SBATCH --time=2:00:00
@@ -8,8 +8,8 @@
 #SBATCH --mem=160G
 #SBATCH --partition=gpu
 #SBATCH --export=ALL
-cd /scratch/mahyavanshi.r/PARAG
-export PYTHONPATH=/scratch/mahyavanshi.r/PARAG:$PYTHONPATH
+cd /scratch/mahyavanshi.r/IterRAG
+export PYTHONPATH=/scratch/mahyavanshi.r/IterRAG:$PYTHONPATH
 export HF_HOME=/scratch/mahyavanshi.r/.cache/huggingface
 export TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TQDM_DISABLE=1
 PY=/home/mahyavanshi.r/.conda/envs/forge/bin/python3

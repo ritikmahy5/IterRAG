@@ -11,7 +11,7 @@ from src.models.fusion import FusionMLP
 from src.models.generator import Generator
 from src.models.planner import Planner
 from src.pipeline.baseline_pipeline import BaselinePipeline
-from src.pipeline.parag_pipeline import ParagPipeline
+from src.pipeline.iterrag_pipeline import IterRAGPipeline
 from src.retrieval.dense import DenseRetriever
 from src.retrieval.sparse import SparseRetriever
 from src.retrieval.hybrid import HybridRetriever
@@ -92,7 +92,7 @@ def run_baseline(
     )
 
 
-def run_parag(
+def run_iterrag(
     dataset_name: str = "hotpotqa",
     dev_path: str = "data/hotpotqa/hotpot_dev_distractor_v1.json",
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
@@ -109,7 +109,7 @@ def run_parag(
     max_context_chars: int = 1200,
     fusion: str = "rrf",
 ) -> Dict[str, Any]:
-    logger.info("PARAG: %s (max %d queries)", dataset_name, max_queries)
+    logger.info("IterRAG: %s (max %d queries)", dataset_name, max_queries)
 
     dataset_cls = DATASET_LOADERS.get(dataset_name)
     if dataset_cls is None:
@@ -197,7 +197,7 @@ def run_parag(
 
     reporter = Reporter(output_dir=output_dir)
 
-    pipeline = ParagPipeline(
+    pipeline = IterRAGPipeline(
         planner=planner,
         retriever=retriever,
         generator=generator,
@@ -210,7 +210,7 @@ def run_parag(
     return pipeline.run(
         dataset=dataset,
         reporter=reporter,
-        experiment_name="parag",
+        experiment_name="iterrag",
         dataset_name=dataset_name,
     )
 
@@ -225,7 +225,7 @@ if __name__ == "__main__":
 
     ds = sys.argv[1] if len(sys.argv) > 1 else "hotpotqa"
     mode = sys.argv[2] if len(sys.argv) > 2 else "baseline"
-    if mode == "parag":
-        run_parag(dataset_name=ds)
+    if mode == "iterrag":
+        run_iterrag(dataset_name=ds)
     else:
         run_baseline(dataset_name=ds)

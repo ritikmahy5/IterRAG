@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== PARAG Index Builder ==="
+echo "=== IterRAG Index Builder ==="
 echo ""
 
 DATASET="${1:-hotpotqa}"

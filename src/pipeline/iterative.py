@@ -14,7 +14,7 @@ per-question distractor index, etc.), and a `generate_fn(prompt)` reader.
 """
 from typing import Callable, Dict, List, Tuple
 
-from src.pipeline.parag_pipeline import _fit_context
+from src.pipeline.iterrag_pipeline import _fit_context
 
 IRCOT_STEP_PROMPT = """You are answering a multi-hop question step by step using the context.
 Write ONE short reasoning sentence that makes progress toward the answer — typically by
