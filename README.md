@@ -214,9 +214,21 @@ make loadtest                    # asyncio load test: throughput + p50/p95/p99, 
 ```
 
 `POST /query {question}` → `{answer, sources, latency_ms:{planning,retrieval,reasoning,
-synthesis,total}, cache_hit}`; plus `/healthz`, `/metrics`, `/questions`. Local load-test
-numbers, the architecture, and an honest note on why throughput is CPU-bound locally
-(and batching is a GPU phenomenon) are in [results/SERVING.md](results/SERVING.md).
+synthesis,total}, cache_hit}`; plus `/healthz`, `/metrics`, `/questions`.
+
+**Measured findings** (full detail + plots in [results/SERVING.md](results/SERVING.md)):
+
+- **Concurrency is core-bound locally, not GIL-bound.** Under load (mock generator, CPU),
+  cold-cache throughput stays flat (~1 req/s) as concurrency rises 1→64 and latency grows
+  linearly — one torch/FAISS inference already saturates all cores, so extra requests
+  *queue* rather than parallelize. Confirmed by raising the concurrency cap 16→64 (no
+  change). The **cache is the only local scaling lever** (warm hits: sub-ms, thousands/s).
+- **Batching is a GPU phenomenon.** A generator microbenchmark (Qwen2.5-7B, H200) shows
+  batched `generate` reaching a **~2.3× throughput plateau** by batch 16 — *flat on CPU*.
+  The gain is bought with latency (per-batch 65→901 ms); batch 8 is the knee (2.1× @ 249 ms).
+- Every claim carries variance / a confirmatory check, and where a setting shows no gain,
+  the doc says so — the microbenchmark is kept explicitly distinct from end-to-end served
+  latency.
 
 ## License
 
