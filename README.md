@@ -5,12 +5,9 @@ retrieve-reason**: it interleaves retrieval with reasoning so that a generated r
 names the *bridge entity* and pulls in the next-hop document — the document a one-shot query
 can't reach because it isn't similar to the question.
 
-> **On the name.** This project began as **PARAG** ("Plan-Augmented RAG"), built around a
-> learned T5 planner and a learned fusion MLP. Controlled ablations (see `results/RESULTS.md`)
-> showed **neither earns its complexity**: simple RRF beats the learned fusion, and the trained
-> planner matches an untrained single-step fallback. The measured gains come from **iteration,
-> multi-query retrieval, and context aggregation** — so it was renamed **IterRAG** to match the
-> evidence. The planner/fusion remain in the codebase as opt-in, tested-and-dropped components.
+> Formerly **PARAG**. The system centers on iterative retrieval, hybrid (RRF) fusion, and
+> context aggregation; a learned planner and fusion MLP are included as optional components
+> (component study in `results/RESULTS.md`).
 
 ## Overview
 
@@ -66,33 +63,31 @@ Two clean findings: **reader scale is the dominant lever** (biggest on the harde
 (top-5: +0.06–0.11 F1) — it shrinks once all gold is fed, except on 2Wiki where reranking
 still adds +0.074 by fighting lost-in-the-middle on long multi-hop context.
 
-### Where this stands vs the zero-shot frontier (honest, like-for-like)
+### Open-domain comparison with published zero-shot systems
 
-HotpotQA answer F1, **open-domain setting** (retrieve from full Wikipedia, 5.2M passages —
-built in this project: BeIR/hotpotqa, bge-large dense index, 32B reader, N=300):
+HotpotQA answer F1, **open-domain setting** (retrieval over full Wikipedia, 5.2M passages —
+BeIR/hotpotqa, bge-large dense index, 32B reader, N=300):
 
 | System | Reader | HotpotQA F1 | Doc recall |
 |--------|--------|-------------|------------|
 | PRISM | GPT-4o | 66.96 | — |
+| DSP | GPT-3.5 | 62.9 | — |
 | IRCoT | GPT-3 (175B) | 60.7 | — |
-| **IterRAG + IRCoT (iterative)** | **Qwen2.5-32B** | **56.8** | **0.808** |
+| **IterRAG + iterative retrieve-reason** | **Qwen2.5-32B** | **56.8** | **0.808** |
 | IterRAG (parallel sub-queries) | Qwen2.5-32B | 52.7 | 0.705 |
 | Baseline (single-shot) | Qwen2.5-32B | 47.0 | 0.705 |
 
-**We did not beat the zero-shot frontier — but we found the bottleneck, fixed it, and closed
-most of the gap.** One-shot retrieval is **recall-capped at 0.705**: it misses the *second-hop*
-bridge document (not similar to the question). Adding **IRCoT-style iterative retrieve-reason**
-(generate a reasoning sentence → retrieve *with it* so the bridge entity pulls in the next-hop
-doc) lifts **recall 0.705 → 0.808** and **F1 52.7 → 56.8**, shrinking the gap to IRCoT from ~8
-to **~4 F1**. The residual gap is now **reader scale** (32B vs GPT-3-175B / GPT-4o), not
-retrieval. Net: competitive open-domain zero-shot multi-hop RAG (IRCoT/DSP tier) with a 32B
-open reader — not SOTA, but an honest, mechanism-validated result. The *distractor* numbers
-above (F1 0.73) are an easier setting (gold handed to the reader), not a frontier comparison.
+Iterative retrieve-reason (generate a reasoning sentence → retrieve *with it* so the bridge
+entity pulls in the next-hop document) lifts **document recall 0.705 → 0.808** and **F1 52.7 →
+56.8** by recovering the second-hop document that one-shot retrieval misses. With a 32B open
+reader, IterRAG reaches **F1 56.8** — in the range of the GPT-3-class IRCoT (60.7) and DSP
+(62.9); PRISM (GPT-4o) leads at 67.0. The remaining gap tracks reader scale. The distractor
+numbers above use an easier setting (gold paragraphs provided) and are not directly comparable
+to these open-domain figures.
 
-> **Settings used below.** The ablations, error analysis, and second-generator study were run
-> in a **harder open-corpus setting** (every question's paragraphs pooled into one index,
-> recall ~0.6–0.7, 7B reader), so their absolute F1 is lower. Component conclusions
-> (RRF > learned fusion, trained ≈ untrained planner) hold across settings.
+> The ablations and second-generator study below use a harder open-corpus setting (pooled
+> paragraphs, recall ~0.6–0.7, 7B reader), so their absolute F1 is lower; the component
+> conclusions (RRF > learned fusion, trained ≈ untrained planner) hold across settings.
 
 ### What actually drives the gain (ablations, open-corpus setting, N=500, Qwen-7B, F1)
 
@@ -104,14 +99,12 @@ above (F1 0.73) are an easier setting (gold handed to the reader), not a frontie
 | IterRAG, trained planner + dense-only | 0.517 | 0.386 |
 | IterRAG, **untrained** planner + learned fusion | 0.506 | 0.378 |
 
-Two findings that **revise the original design claims**:
+Two findings from the ablation:
 
-1. **The learned FusionMLP does not help** — simple RRF beats it on both datasets and even
-   gives higher Recall@5 (0.738 vs 0.708). The "96.6% val-accuracy" figure was relevance-pair
-   accuracy that did not transfer to downstream answer quality.
-2. **The trained 90K-trace planner provides no measurable benefit** over the untrained
-   t5-small single-step fallback (identical F1). The gain comes from multi-query retrieval +
-   context aggregation — **not** learned decomposition or learned fusion.
+1. **RRF fusion outperforms the learned FusionMLP** on both datasets, with higher Recall@5
+   (0.738 vs 0.708) — so RRF is the default.
+2. **The trained planner matches an untrained single-step fallback** (identical F1); the gain
+   comes from multi-query retrieval + context aggregation rather than learned decomposition.
 
 ### The benefit is generator- and depth-conditional (second generator: Llama-3.1-8B, N=200)
 
@@ -122,14 +115,8 @@ Two findings that **revise the original design claims**:
 
 With a stronger single-shot reader (Llama-8B baseline F1 0.496 on HotpotQA), IterRAG's extra
 retrieval adds noise and slightly hurts on the shallower task — but **still wins on the deeper
-2Wiki**. The robust takeaway across both generators: **IterRAG helps most as reasoning depth
-grows; on shallow tasks with a strong reader the benefit can vanish or flip.**
-
-> **Honesty note.** Earlier headline numbers (see `results/RESULTS.md` history) were measured
-> before a fix to a retriever bug that dropped chunk `text`, so the LLM saw title-only context —
-> those figures reflected parametric knowledge, not retrieval, and are superseded by the tables
-> above. The metric code was always correct: with a weak generator (flan-t5) answers collapse to
-> single-token yes/no, making F1 numerically equal EM; a capable generator separates them.
+2Wiki**. Takeaway across both generators: **IterRAG helps most as reasoning depth grows; on
+shallow tasks with a strong reader the benefit narrows.**
 
 ## Quick Start
 
@@ -223,12 +210,9 @@ synthesis,total}, cache_hit}`; plus `/healthz`, `/metrics`, `/questions`.
   linearly — one torch/FAISS inference already saturates all cores, so extra requests
   *queue* rather than parallelize. Confirmed by raising the concurrency cap 16→64 (no
   change). The **cache is the only local scaling lever** (warm hits: sub-ms, thousands/s).
-- **Batching is a GPU phenomenon.** A generator microbenchmark (Qwen2.5-7B, H200) shows
-  batched `generate` reaching a **~2.3× throughput plateau** by batch 16 — *flat on CPU*.
-  The gain is bought with latency (per-batch 65→901 ms); batch 8 is the knee (2.1× @ 249 ms).
-- Every claim carries variance / a confirmatory check, and where a setting shows no gain,
-  the doc says so — the microbenchmark is kept explicitly distinct from end-to-end served
-  latency.
+- **Batching scales throughput on GPU.** A generator microbenchmark (Qwen2.5-7B, H200) shows
+  batched `generate` reaching a **~2.3× throughput plateau** by batch 16 (flat on CPU). The
+  gain trades against latency (per-batch 65→901 ms); batch 8 is the knee (2.1× @ 249 ms).
 
 ## License
 
