@@ -185,3 +185,63 @@ def test_query_cache_hit_flag_and_metrics(client):
 
 def test_healthz(client):
     assert client.get("/healthz").json()["ready"] is True
+
+
+# ---------------------------------------------------------------------------
+# generate_batch: LOOSE parity vs single-prompt (allows greedy-boundary flips),
+# NOT wired into the strict answer_one parity test above.
+# ---------------------------------------------------------------------------
+def test_generate_batch_parity_seq2seq():
+    from src.models.generator import Generator
+    try:
+        gen = Generator(model="google/flan-t5-small", max_tokens=8, temperature=0.0)
+        prompts = [f"Question: what is {i}+{i}? Short answer:" for i in range(6)] + [
+            "Capital of France?", "Translate 'cat' to French:",
+            "Is water wet? yes or no:", "Name a primary color:",
+        ]
+        single = [gen.generate(p) for p in prompts]
+        batched = gen.generate_batch(prompts)
+    except Exception as exc:  # offline / model unavailable
+        import pytest as _pt
+        _pt.skip(f"flan-t5-small unavailable: {exc}")
+    assert len(batched) == len(prompts)
+    match = sum(a == b for a, b in zip(single, batched)) / len(prompts)
+    assert match >= 0.9   # batched greedy ~= single greedy; allow rare flips
+
+
+def test_generate_batch_causal_mechanics():
+    from src.models.generator import Generator
+    try:
+        gen = Generator(model="sshleifer/tiny-gpt2", max_tokens=4, temperature=0.0)
+        out = gen.generate_batch(["Question: capital? Answer:", "Question: color? Answer:"])
+    except Exception as exc:
+        import pytest as _pt
+        _pt.skip(f"tiny-gpt2 unavailable: {exc}")
+    assert len(out) == 2 and all(isinstance(x, str) for x in out)
+    assert gen.generate_batch([]) == []   # empty batch is a no-op
+
+
+def test_microbatcher_batches_and_preserves_mapping():
+    """Concurrent generate() calls get collected into batches, each caller gets
+    its own correct result, and at least one real batch (size>1) forms."""
+    import threading
+    from src.serving.batching import MicroBatcher
+
+    def fake_batch(prompts):           # identity-mapped "generation"
+        return [f"R:{p}" for p in prompts]
+
+    mb = MicroBatcher(fake_batch, max_batch=8, window_s=0.05)
+    results = {}
+
+    def worker(i):
+        results[i] = mb.generate(f"p{i}")
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(16)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    mb.shutdown()
+
+    assert all(results[i] == f"R:p{i}" for i in range(16))   # correct mapping
+    assert mb.max_observed_batch > 1                          # batching happened

@@ -88,6 +88,24 @@ class Generator:
             "API prefix ('gpt-', 'o1-', 'claude-', 'deepseek-')."
         )
 
+    def generate_batch(
+        self, prompts: "list[str]", system_prompt: Optional[str] = None
+    ) -> "list[str]":
+        """Generate for a list of prompts in one shot.
+
+        HF backends run a single padded ``model.generate`` — real batching, which
+        wins on GPU (batched kernels) and is ~a wash on CPU. API backends have no
+        batch endpoint here, so they fall back to sequential calls (honest: no
+        speedup — parallelism there comes from bounded concurrency, not batching).
+        """
+        if not prompts:
+            return []
+        if self.model == "local":
+            return self._generate_hf_batch("google/flan-t5-small", prompts, system_prompt)
+        if "/" in self.model:
+            return self._generate_hf_batch(self.model, prompts, system_prompt)
+        return [self.generate(p, system_prompt) for p in prompts]
+
     def _generate_local(
         self, prompt: str, system_prompt: Optional[str] = None
     ) -> str:
@@ -151,24 +169,29 @@ class Generator:
         self._local_model = model
         self._local_device = device
 
-    def _build_hf_inputs(self, prompt: str, system_prompt: Optional[str]):
-        """Format the prompt for the loaded model and return tokenized inputs
-        plus the untruncated token length (for truncation telemetry)."""
+    def _format_hf_text(self, prompt: str, system_prompt: Optional[str]) -> str:
+        """Format one prompt for the loaded model (chat template for instruct
+        causal LMs, raw text otherwise). Shared by the single and batch paths so
+        they tokenize identically."""
         tokenizer = self._local_tokenizer
         if self._is_encoder_decoder:
-            text = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
-        elif getattr(tokenizer, "chat_template", None):
+            return f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+        if getattr(tokenizer, "chat_template", None):
             messages = []
             if system_prompt:
                 messages.append({"role": "system", "content": system_prompt})
             messages.append({"role": "user", "content": prompt})
-            text = tokenizer.apply_chat_template(
+            return tokenizer.apply_chat_template(
                 messages, add_generation_prompt=True, tokenize=False
             )
-        else:
-            # Base causal LM with no chat template: feed the raw prompt.
-            text = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+        # Base causal LM with no chat template: feed the raw prompt.
+        return f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
 
+    def _build_hf_inputs(self, prompt: str, system_prompt: Optional[str]):
+        """Format the prompt for the loaded model and return tokenized inputs
+        plus the untruncated token length (for truncation telemetry)."""
+        tokenizer = self._local_tokenizer
+        text = self._format_hf_text(prompt, system_prompt)
         raw_len = len(tokenizer.encode(text, add_special_tokens=False))
         inputs = tokenizer(
             text,
@@ -215,6 +238,44 @@ class Generator:
         return self._local_tokenizer.decode(
             generated, skip_special_tokens=True
         ).strip()
+
+    def _generate_hf_batch(
+        self, model_name: str, prompts: "list[str]", system_prompt: Optional[str] = None
+    ) -> "list[str]":
+        if self._local_model is None:
+            self._load_hf_model(model_name)
+        tok = self._local_tokenizer
+        for p in prompts:
+            self._record_prompt(p)
+
+        texts = [self._format_hf_text(p, system_prompt) for p in prompts]
+        # Causal LMs must be LEFT-padded for correct batched generation (new
+        # tokens then start at a uniform offset across the batch).
+        old_side = tok.padding_side
+        if not self._is_encoder_decoder:
+            tok.padding_side = "left"
+        enc = tok(
+            texts, return_tensors="pt", padding=True,
+            truncation=True, max_length=self._max_input_tokens,
+        )
+        tok.padding_side = old_side
+        enc = {k: v.to(self._local_device) for k, v in enc.items()}
+
+        gen_kwargs: Dict[str, object] = {
+            "max_new_tokens": self.max_tokens,
+            "do_sample": self.temperature > 0,
+            "pad_token_id": tok.pad_token_id,
+        }
+        if self.temperature > 0:
+            gen_kwargs["temperature"] = self.temperature
+
+        with torch.no_grad():
+            outputs = self._local_model.generate(**enc, **gen_kwargs)
+
+        if self._is_encoder_decoder:
+            return [tok.decode(o, skip_special_tokens=True).strip() for o in outputs]
+        input_len = enc["input_ids"].shape[1]  # uniform with left-padding
+        return [tok.decode(o[input_len:], skip_special_tokens=True).strip() for o in outputs]
 
     def _generate_openai(
         self, prompt: str, system_prompt: Optional[str] = None

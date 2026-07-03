@@ -55,6 +55,10 @@ class ServiceConfig:
         self.cache_ttl_s = float(_env("SERVE_CACHE_TTL", "300"))
         self.cache_size = int(_env("SERVE_CACHE_SIZE", "2048"))
         self.warmup = _env("SERVE_WARMUP", "1") == "1"
+        # Micro-batching of the synthesis call (batched-vs-bounded comparison).
+        self.batch = _env("SERVE_BATCH", "0") == "1"
+        self.batch_max = int(_env("SERVE_BATCH_MAX", "8"))
+        self.batch_window_s = float(_env("SERVE_BATCH_WINDOW_MS", "15")) / 1000.0
         self.request_log = _env("SERVE_REQUEST_LOG", "results/serving/requests.jsonl")
         # Open-domain FAISS backend is a documented TODO — flag only, not wired.
         self.opendomain_index = _env("SERVE_OPENDOMAIN_INDEX", "")
@@ -94,9 +98,21 @@ class Service:
         self.subquery_cache = TTLCache(max_size=c.cache_size, ttl_s=c.cache_ttl_s)
         retriever = CachingRetriever(components["retriever"], self.subquery_cache)
 
+        # Optionally micro-batch the synthesis generate() across concurrent requests.
+        generator = components["generator"]
+        self.batcher = None
+        if c.batch:
+            from src.serving.batching import MicroBatcher
+            self.batcher = MicroBatcher(
+                generator.generate_batch, max_batch=c.batch_max,
+                window_s=c.batch_window_s, telemetry_fn=generator.telemetry,
+            )
+            generator = self.batcher
+            logger.info("Micro-batching ON (max=%d, window=%.3fs)", c.batch_max, c.batch_window_s)
+
         self.pipeline = IterRAGPipeline(
             planner=components["planner"], retriever=retriever,
-            generator=components["generator"],
+            generator=generator,
             max_plan_steps=5, max_context_chars=c.max_context_chars,
         )
         self.query_cache = TTLCache(max_size=c.cache_size, ttl_s=c.cache_ttl_s)
