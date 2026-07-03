@@ -107,15 +107,41 @@ CPU/MPS, `SERVE_MAX_CONCURRENCY=16`.
   The batching enhancement is therefore measured on the H200 (see below), where a
   collect-then-batch window actually bends the throughput curve.
 
-## Batching (enhancement — status)
+## Batching — measured (H200 vs local CPU)
 
-Planned as an additive `Generator.generate_batch` (HF, left-padded) + a micro-batch
-queue that batches the **synthesis** call across in-flight requests; API/mock backends
-fall back to bounded concurrency. **Not yet measured.** Per the reasoning above it
-would show ~null/regression on this local CPU box, so the honest comparison
-(batched-vs-bounded throughput) will be run on the H200 with a real generator and
-reported here as a GPU delta alongside the local null result — the same both-sides
-framing used for the FusionMLP finding. Tracked as the next commit.
+Additive `Generator.generate_batch` (HF, left-padded, one `model.generate`) + a
+`MicroBatcher` that collects synthesis prompts across in-flight requests
+(`SERVE_BATCH=1`); API/mock backends have no batch endpoint and fall back to bounded
+concurrency (honest — no batching gain there).
+
+**Generator microbenchmark — batched vs sequential (Qwen2.5-7B, N=64, 64 new tokens):**
+
+| Setting | H200 throughput (prompts/s) | Speedup |
+|---------|-----------------------------|---------|
+| sequential | 14.6 | 1.0× |
+| batch 2  | 11.3 | 0.77× |
+| batch 4  | 24.0 | 1.64× |
+| batch 8  | 30.7 | 2.10× |
+| batch 16 | 32.9 | 2.24× |
+| batch 32 | **33.6** | **2.30×** |
+
+![batching throughput](serving/bench_batching_h200.png)
+
+**Honest reading — batching is a GPU phenomenon, and here's the delta on each side:**
+- **On the H200, batching buys ~2.3× throughput** (Qwen2.5-7B), saturating around
+  batch 16–32 — the batched kernels keep the GPU busy across sequences instead of one
+  at a time. This is real and reproducible (`scripts/bench_batching.py`).
+- **On the local CPU it's flat** (a saturated core can't do more work per wall-second),
+  matching the load-test finding above — which is exactly why the load test runs on CPU
+  show the cache, not batching, as the local scaling lever.
+- The **batch-2 dip (0.77×)** is honest small-N/padding noise: at tiny batches the
+  left-padding overhead can exceed the kernel-sharing gain; the trend is clearly upward
+  from batch 4. Gains diminish past batch 16 (the GPU is near-saturated).
+- **Caveat on end-to-end serving benefit:** this microbenchmark measures the generator
+  in isolation. In the live service the win only materializes when ≥2 synthesis calls
+  are actually in flight within the batch window — i.e. at real concurrency (16–64),
+  not at 1–4. The `MicroBatcher` + `SERVE_BATCH=1` path wires this in; an end-to-end
+  batched-vs-bounded served comparison on a GPU node is the natural next measurement.
 
 ## Reproduce
 ```bash

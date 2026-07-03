@@ -1,0 +1,58 @@
+{
+  "gen": "Qwen/Qwen2.5-7B-Instruct",
+  "n": 64,
+  "max_tokens": 64,
+  "device": "cuda",
+  "seq_throughput": 14.638,
+  "rows": [
+    {
+      "mode": "sequential",
+      "batch_size": 1,
+      "throughput": 14.638,
+      "speedup": 1.0,
+      "wall_s": 4.37
+    },
+    {
+      "mode": "batched",
+      "batch_size": 1,
+      "throughput": 16.068,
+      "speedup": 1.1,
+      "wall_s": 3.98
+    },
+    {
+      "mode": "batched",
+      "batch_size": 2,
+      "throughput": 11.308,
+      "speedup": 0.77,
+      "wall_s": 5.66
+    },
+    {
+      "mode": "batched",
+      "batch_size": 4,
+      "throughput": 24.034,
+      "speedup": 1.64,
+      "wall_s": 2.66
+    },
+    {
+      "mode": "batched",
+      "batch_size": 8,
+      "throughput": 30.727,
+      "speedup": 2.1,
+      "wall_s": 2.08
+    },
+    {
+      "mode": "batched",
+      "batch_size": 16,
+      "throughput": 32.853,
+      "speedup": 2.24,
+      "wall_s": 1.95
+    },
+    {
+      "mode": "batched",
+      "batch_size": 32,
+      "throughput": 33.622,
+      "speedup": 2.3,
+      "wall_s": 1.9
+    }
+  ]
+}
