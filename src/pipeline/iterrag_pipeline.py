@@ -129,6 +129,123 @@ class IterRAGPipeline:
         order = sorted(range(len(chunks)), key=lambda i: -float(scores[i]))
         return [chunks[i] for i in order]
 
+    @staticmethod
+    def _latency_ms(tracker: LatencyTracker) -> Dict[str, float]:
+        """Per-stage ms for a single query (stage total; retrieval sums its steps)."""
+        s = tracker.summary()
+        stages = {
+            ph: round(s.get(ph, {}).get("total", 0.0), 2)
+            for ph in ("planning", "retrieval", "reasoning", "synthesis")
+        }
+        stages["total"] = round(sum(stages.values()), 2)
+        return stages
+
+    def answer_one(
+        self, question: str, tracker: LatencyTracker | None = None
+    ) -> Dict[str, Any]:
+        """Single-query path extracted from the batch loop — plan → retrieve×steps
+        → dedup → rerank → synthesize. Records stage timings into `tracker` (fresh
+        if not given) with the SAME granularity as the batch loop, so served latency
+        is measured identically. Returns {answer, retrieved_ids, sources, latency_ms}.
+        """
+        tracker = tracker if tracker is not None else LatencyTracker()
+
+        with LatencyTracker.timer() as t:
+            plan_text = self.planner.generate_plan(question)
+            try:
+                plan_steps = self.planner.parse_plan(plan_text)
+            except ValueError as exc:
+                logger.warning(
+                    "parse_plan failed (%s); falling back to single-step plan", exc
+                )
+                plan_steps = [PlanStep(
+                    sub_query=question, retriever_type="hybrid", fusion_weight=0.5,
+                )]
+        tracker.record("planning", t.elapsed)
+
+        all_retrieved: List[Dict] = []
+        reasoning_chain: List[str] = []
+        for step in plan_steps:
+            with LatencyTracker.timer() as t:
+                step_results = self.retriever.search(step.sub_query)
+            tracker.record("retrieval", t.elapsed)
+            all_retrieved.extend(step_results)
+
+            if not self.aggregate and step_results:
+                prior = "\n".join(reasoning_chain[-self.max_context_steps:]) if reasoning_chain else "(none)"
+                context_text = "\n".join(
+                    f"[{r['title']}] {r.get('text', '')[:200]}"
+                    for r in step_results[:3]
+                )
+                reasoning_prompt = REASONING_PROMPT.format(
+                    original_question=question,
+                    sub_query=step.sub_query,
+                    prior_reasoning=prior,
+                    retrieved_context=context_text,
+                )
+                with LatencyTracker.timer() as t:
+                    reasoning = self.generator.generate(reasoning_prompt)
+                tracker.record("reasoning", t.elapsed)
+                reasoning_chain.append(reasoning)
+
+        retrieved: List[str] = []
+        seen_chunk_ids: set[str] = set()
+        deduped: List[Dict] = []
+        for r in all_retrieved:
+            cid = r.get("chunk_id", "")
+            if not cid or cid in seen_chunk_ids:
+                continue
+            seen_chunk_ids.add(cid)
+            retrieved.append(cid)
+            deduped.append(r)
+
+        if self.rerank_against_query and self.aggregate:
+            deduped = self._rerank_against_question(question, deduped)
+
+        if self.aggregate:
+            used = deduped[:self.max_context_steps * 3]
+            context_parts = [
+                f"[{r.get('title', 'unknown')}] {r.get('text', '')}" for r in used
+            ]
+            context_text = _fit_context(context_parts, self.max_context_chars)
+            prompt = FUSION_PROMPT.format(all_context=context_text, question=question)
+            with LatencyTracker.timer() as t:
+                prediction = self.generator.generate(prompt)
+            tracker.record("synthesis", t.elapsed)
+        else:
+            used = all_retrieved[:self.max_context_steps * 3]
+            plan_summary = "\n".join(
+                f"Step {i + 1}: [{s.retriever_type}] {s.sub_query}"
+                for i, s in enumerate(plan_steps)
+            )
+            reasoning_summary = "\n\n".join(
+                f"Step {i + 1}: {r}" for i, r in enumerate(reasoning_chain)
+            ) if reasoning_chain else "(no reasoning)"
+            context_parts = [
+                f"[{r.get('title', 'unknown')}] {r.get('text', '')}" for r in used
+            ]
+            context_text = _fit_context(context_parts, self.max_context_chars)
+            synthesis_prompt = SYNTHESIS_PROMPT.format(
+                question=question,
+                plan_summary=plan_summary,
+                reasoning_summary=reasoning_summary,
+                all_context=context_text,
+            )
+            with LatencyTracker.timer() as t:
+                prediction = self.generator.generate(synthesis_prompt)
+            tracker.record("synthesis", t.elapsed)
+
+        return {
+            "answer": prediction,
+            "retrieved_ids": retrieved,
+            "sources": [
+                {"title": r.get("title", "unknown"), "chunk_id": r.get("chunk_id", ""),
+                 "text": r.get("text", ""), "score": r.get("score")}
+                for r in used
+            ],
+            "latency_ms": self._latency_ms(tracker),
+        }
+
     def run(
         self,
         dataset,
@@ -144,110 +261,18 @@ class IterRAGPipeline:
 
         for idx in range(len(dataset)):
             item = dataset[idx]
-            question = item["question"]
-            answer = item["answer"]
-            gold_titles = {
+            gold_ids = list({
                 title for title, _ in item.get("supporting_facts", [])
-            }
-            gold_ids = list(gold_titles)
+            })
 
-            with LatencyTracker.timer() as t:
-                plan_text = self.planner.generate_plan(question)
-                try:
-                    plan_steps = self.planner.parse_plan(plan_text)
-                except ValueError as exc:
-                    logger.warning(
-                        "parse_plan failed (%s); falling back to single-step plan",
-                        exc,
-                    )
-                    plan_steps = [PlanStep(
-                        sub_query=question,
-                        retriever_type="hybrid",
-                        fusion_weight=0.5,
-                    )]
-            tracker.record("planning", t.elapsed)
+            # Single source of truth: identical per-query logic + shared tracker
+            # (same stage-record granularity) so the offline `latency` summary is
+            # byte-identical to before the refactor.
+            out = self.answer_one(item["question"], tracker=tracker)
 
-            all_retrieved: List[Dict] = []
-            reasoning_chain: List[str] = []
-
-            for step_idx, step in enumerate(plan_steps):
-                with LatencyTracker.timer() as t:
-                    step_results = self.retriever.search(step.sub_query)
-                tracker.record("retrieval", t.elapsed)
-
-                all_retrieved.extend(step_results)
-
-                if not self.aggregate and step_results:
-                    prior = "\n".join(reasoning_chain[-self.max_context_steps:]) if reasoning_chain else "(none)"
-                    context_text = "\n".join(
-                        f"[{r['title']}] {r.get('text', '')[:200]}"
-                        for r in step_results[:3]
-                    )
-                    reasoning_prompt = REASONING_PROMPT.format(
-                        original_question=question,
-                        sub_query=step.sub_query,
-                        prior_reasoning=prior,
-                        retrieved_context=context_text,
-                    )
-                    with LatencyTracker.timer() as t:
-                        reasoning = self.generator.generate(reasoning_prompt)
-                    tracker.record("reasoning", t.elapsed)
-                    reasoning_chain.append(reasoning)
-
-            retrieved: List[str] = []
-            seen_chunk_ids: set[str] = set()
-            deduped: List[Dict] = []
-            for r in all_retrieved:
-                cid = r.get("chunk_id", "")
-                if not cid or cid in seen_chunk_ids:
-                    continue
-                seen_chunk_ids.add(cid)
-                retrieved.append(cid)
-                deduped.append(r)
-
-            if self.rerank_against_query and self.aggregate:
-                deduped = self._rerank_against_question(question, deduped)
-
-            if self.aggregate:
-                context_parts = [
-                    f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
-                    for r in deduped[:self.max_context_steps * 3]
-                ]
-                context_text = _fit_context(context_parts, self.max_context_chars)
-                prompt = FUSION_PROMPT.format(
-                    all_context=context_text,
-                    question=question,
-                )
-                with LatencyTracker.timer() as t:
-                    prediction = self.generator.generate(prompt)
-                tracker.record("synthesis", t.elapsed)
-            else:
-                plan_summary = "\n".join(
-                    f"Step {i + 1}: [{s.retriever_type}] {s.sub_query}"
-                    for i, s in enumerate(plan_steps)
-                )
-                reasoning_summary = "\n\n".join(
-                    f"Step {i + 1}: {r}"
-                    for i, r in enumerate(reasoning_chain)
-                ) if reasoning_chain else "(no reasoning)"
-                context_parts = [
-                    f"[{r.get('title', 'unknown')}] {r.get('text', '')}"
-                    for r in all_retrieved[:self.max_context_steps * 3]
-                ]
-                context_text = _fit_context(context_parts, self.max_context_chars)
-                synthesis_prompt = SYNTHESIS_PROMPT.format(
-                    question=question,
-                    plan_summary=plan_summary,
-                    reasoning_summary=reasoning_summary,
-                    all_context=context_text,
-                )
-                with LatencyTracker.timer() as t:
-                    prediction = self.generator.generate(synthesis_prompt)
-                tracker.record("synthesis", t.elapsed)
-
-            predictions.append(prediction)
-            ground_truths.append(answer)
-            retrieved_doc_ids.append(retrieved)
+            predictions.append(out["answer"])
+            ground_truths.append(item["answer"])
+            retrieved_doc_ids.append(out["retrieved_ids"])
             gold_doc_ids.append(gold_ids)
 
             if (idx + 1) % 10 == 0:
