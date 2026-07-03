@@ -141,8 +141,8 @@ class _FakeService:
     def __init__(self):
         self._seen = set()
 
-    def answer(self, question):
-        hit = question in self._seen
+    def answer(self, question, use_cache=True):
+        hit = use_cache and question in self._seen
         self._seen.add(question)
         return {
             "answer": f"a:{question}",

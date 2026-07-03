@@ -18,3 +18,6 @@ checkpoints/
 # Local-only review/scratch notes (never committed)
 *.local.md
 *.local.txt
+
+# transient serving request log
+results/serving/*.jsonl

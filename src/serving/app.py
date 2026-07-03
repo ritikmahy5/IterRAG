@@ -30,6 +30,7 @@ TIMEOUT_S = float(os.environ.get("SERVE_TIMEOUT_S", "60"))
 
 class QueryRequest(BaseModel):
     question: str
+    no_cache: bool = False
 
 
 @asynccontextmanager
@@ -60,11 +61,19 @@ async def metrics():
     return app.state.metrics.snapshot()
 
 
+@app.get("/questions")
+async def questions():
+    """Corpus questions the service can answer — the load test draws from these."""
+    return {"questions": getattr(app.state.service, "sample_questions", [])}
+
+
 @app.post("/query")
 async def query(req: QueryRequest):
     loop = asyncio.get_running_loop()
     async with app.state.semaphore:  # backpressure: cap in-flight requests
-        fut = loop.run_in_executor(app.state.executor, app.state.service.answer, req.question)
+        fut = loop.run_in_executor(
+            app.state.executor, app.state.service.answer, req.question, not req.no_cache
+        )
         try:
             resp = await asyncio.wait_for(fut, timeout=TIMEOUT_S)
         except asyncio.TimeoutError:

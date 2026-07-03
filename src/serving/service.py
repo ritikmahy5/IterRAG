@@ -110,12 +110,13 @@ class Service:
         self.ready = True
         logger.info("Service ready.")
 
-    def answer(self, question: str) -> Dict[str, Any]:
+    def answer(self, question: str, use_cache: bool = True) -> Dict[str, Any]:
         """Single-query path with exact-match query cache. Returns
-        {answer, sources, latency_ms, cache_hit}."""
+        {answer, sources, latency_ms, cache_hit}. `use_cache=False` forces compute
+        (used by the load test's cold-cache measurement)."""
         t0 = time.perf_counter()
         key = normalize_text(question)
-        cached = self.query_cache.get(key)
+        cached = self.query_cache.get(key) if use_cache else None
         if cached is not None:
             resp = dict(cached)
             resp["cache_hit"] = True
@@ -134,8 +135,10 @@ class Service:
             "latency_ms": out["latency_ms"],
             "cache_hit": False,
         }
-        # Cache a copy without the mutable cache_hit flag.
-        self.query_cache.put(key, {k: resp[k] for k in ("answer", "sources", "latency_ms")})
+        # Cache a copy without the mutable cache_hit flag (skip when bypassing
+        # cache, so cold-cache load tests stay cold).
+        if use_cache:
+            self.query_cache.put(key, {k: resp[k] for k in ("answer", "sources", "latency_ms")})
         self._log(question, resp)
         return resp
 
