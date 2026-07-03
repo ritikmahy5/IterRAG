@@ -84,3 +84,104 @@ def test_answer_one_return_shape(dataset):
     assert out["latency_ms"]["total"] >= out["latency_ms"]["synthesis"]
     assert out["retrieved_ids"] == ["A__0", "B__0"]
     assert out["sources"] and set(out["sources"][0]) == {"title", "chunk_id", "text", "score"}
+
+
+# ---------------------------------------------------------------------------
+# Cache mechanics
+# ---------------------------------------------------------------------------
+def test_ttlcache_hit_miss_ttl_and_evict():
+    import time as _t
+    from src.serving.cache import TTLCache
+
+    c = TTLCache(max_size=2, ttl_s=0.2)
+    assert c.get("a") is None                    # miss
+    c.put("a", 1)
+    assert c.get("a") == 1                        # hit
+    c.put("b", 2); c.put("c", 3)                  # evict LRU ("a")
+    assert c.get("a") is None
+    _t.sleep(0.25)
+    assert c.get("b") is None                     # expired by TTL
+    s = c.stats()
+    assert s["hits"] >= 1 and s["misses"] >= 1
+
+
+# ---------------------------------------------------------------------------
+# Thread-safe metrics reconciliation (review #6 / concurrency safety)
+# ---------------------------------------------------------------------------
+def test_serving_metrics_concurrent_records_reconcile():
+    import threading
+    from src.serving.metrics import ServingMetrics
+
+    m = ServingMetrics()
+    lm = {"planning": 1.0, "retrieval": 2.0, "reasoning": 0.0, "synthesis": 3.0, "total": 6.0}
+
+    def worker():
+        for _ in range(500):
+            m.record(lm, cache_hit=True)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    snap = m.snapshot()
+    assert snap["requests"] == 8 * 500          # no lost updates under the lock
+    assert snap["cache_hits"] == 8 * 500
+    assert snap["latency_ms"]["synthesis"]["p50"] == 3.0
+
+
+# ---------------------------------------------------------------------------
+# App layer: /query schema, cache_hit, /healthz — with an injected fake Service
+# (no models loaded).
+# ---------------------------------------------------------------------------
+class _FakeService:
+    ready = True
+
+    def __init__(self):
+        self._seen = set()
+
+    def answer(self, question):
+        hit = question in self._seen
+        self._seen.add(question)
+        return {
+            "answer": f"a:{question}",
+            "sources": [{"title": "T", "chunk_id": "c0", "text": "x", "score": 0.5}],
+            "latency_ms": {"planning": 1.0, "retrieval": 2.0, "reasoning": 0.0,
+                           "synthesis": 3.0, "total": 6.0},
+            "cache_hit": hit,
+        }
+
+
+@pytest.fixture
+def client():
+    from fastapi.testclient import TestClient
+    from src.serving import app as app_module
+
+    app_module.app.state.service = _FakeService()   # skip real model build in lifespan
+    with TestClient(app_module.app) as c:
+        yield c
+
+
+def test_query_endpoint_schema(client):
+    r = client.post("/query", json={"question": "who wrote 1984?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) >= {"answer", "sources", "latency_ms", "cache_hit", "degraded"}
+    assert set(body["latency_ms"]) == {"planning", "retrieval", "reasoning", "synthesis", "total"}
+    assert body["sources"][0]["title"] == "T"
+
+
+def test_query_cache_hit_flag_and_metrics(client):
+    client.post("/query", json={"question": "same q"})
+    r2 = client.post("/query", json={"question": "same q"})
+    assert r2.json()["cache_hit"] is True
+
+    m = client.get("/metrics").json()
+    assert m["requests"] == 2
+    assert m["cache_hits"] == 1
+    assert m["cache_hit_rate"] == 0.5
+
+
+def test_healthz(client):
+    assert client.get("/healthz").json()["ready"] is True

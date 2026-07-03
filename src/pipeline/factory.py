@@ -65,6 +65,7 @@ def build_iterrag_components(
     max_plan_steps: int = 5,
     fusion: str = "rrf",
     device: Optional[str] = None,
+    generator: Optional[Generator] = None,
 ) -> Dict[str, Any]:
     """Build the warm component set for IterRAG from an already-loaded dataset.
 
@@ -102,7 +103,10 @@ def build_iterrag_components(
     planner.model.to(device)
     logger.info("Planner on %s", device)
 
-    generator = Generator(model=generator_model, max_tokens=max_tokens, temperature=temperature)
+    # `generator` override lets the serving layer inject a mock (isolate serving
+    # overhead) without constructing a real backend.
+    if generator is None:
+        generator = Generator(model=generator_model, max_tokens=max_tokens, temperature=temperature)
 
     return {
         "dense": dense, "sparse": sparse, "retriever": retriever,
