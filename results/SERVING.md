@@ -83,18 +83,29 @@ CPU/MPS, `SERVE_MAX_CONCURRENCY=16`.
 ![serving load test](serving/loadtest_mock.png)
 
 ### Honest reading of these numbers
-- **Cold throughput is flat (~1 req/s) across concurrency, and latency grows linearly**
-  (client p50 1s→20s→82s as C goes 1→16→64). The compute path is CPU/GIL-bound PyTorch
-  (planner beam-search + embedding), so extra concurrency doesn't parallelize — it
-  **queues**. The client−server latency gap at C=64 (client p50 82s vs server p99 24s)
-  *is* that queueing delay: requests wait behind the 16 saturated workers.
-- **The cache is the only scaling lever locally** — warm hits are a dict lookup
-  (sub-ms server-side, thousands of req/s). The warm C=16 dip is async-client
-  scheduling jitter, not a real regression.
-- **This is expected and honest, not a bug.** Real compute parallelism/throughput is a
-  **GPU phenomenon**: batched `model.generate` only wins with batched GPU kernels. On
-  CPU it roughly serializes. The batching enhancement is therefore measured on the
-  H200 (below), where a collect-then-batch window actually buys throughput.
+- **Cold throughput is flat (~1 req/s) across concurrency; latency grows ~linearly**
+  (client p50 1s→20s→82s as C goes 1→16→64). The mechanism is **intra-op core
+  saturation**, *not* the GIL: torch (MiniLM encode, T5 planner/synthesis generate)
+  and FAISS release the GIL during the actual math and already fan a single inference
+  across all physical cores. So a second concurrent request finds **no idle cores** —
+  it oversubscribes the same ones. Evidence: at C=16 the *server-side* p99 itself
+  inflates to ~24.5s (≈16× the ~1.3s solo compute) — each request genuinely runs
+  slower, which a queue/semaphore alone could not cause.
+- **Confirmed it isn't our own concurrency cap.** Re-running cold C=16 with
+  `SERVE_MAX_CONCURRENCY` raised 16→64 gave the identical 0.8 req/s (see
+  `loadtest_confirm_sem64.json`) — the cap was not the binding constraint; the CPU is.
+- **The client−server gap is queueing delay, made visible.** At C=64, compute is ~1s
+  but client p50 is 82s; the ~81s gap is time spent waiting behind the saturated
+  workers. Plotted below (`queueing_gap_mock.png`).
+
+  ![queueing gap](serving/queueing_gap_mock.png)
+
+- **The cache is the only scaling lever locally** — warm hits are a dict lookup (sub-ms
+  server-side, thousands of req/s). The warm C=16 dip is async-client scheduling jitter.
+- **This is expected, not a bug.** Adding compute throughput is a **GPU phenomenon**:
+  batched `model.generate` wins with batched GPU kernels; on a saturated CPU it can't.
+  The batching enhancement is therefore measured on the H200 (see below), where a
+  collect-then-batch window actually bends the throughput curve.
 
 ## Batching (enhancement — status)
 
