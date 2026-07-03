@@ -190,7 +190,7 @@ make figure          # regenerate the results plot from results/verified_runs/ (
 make eval            # baseline vs IterRAG, HotpotQA, Qwen2.5-7B  (GPU recommended)
 make ablation        # planner x fusion sweep with bootstrap 95% CIs
 make erroranalysis   # per-example win/loss by question type and hop count
-make test            # 98 tests
+make test            # test suite (offline + serving)
 
 # Override any knob: make eval N=500 DATASET=2wikimultihop GEN=meta-llama/Llama-3.1-8B-Instruct
 ```
@@ -199,6 +199,24 @@ make test            # 98 tests
 > results reproduce with no Hugging Face token. The secondary `Llama-3.1-8B-Instruct` run is
 > **gated**: accept its license and `huggingface-cli login` (or set `HF_TOKEN`) before that one.
 > No token is committed to this repo.
+
+## Serving
+
+IterRAG also ships an **online serving layer** (`src/serving/`) that turns the offline
+research pipeline into an API with real latency/throughput under concurrency — the same
+`answer_one` code path the eval uses (parity-tested), behind warm singletons, a threadpool
++ semaphore, a two-tier cache, and per-stage p50/p95/p99 metrics.
+
+```bash
+make serve                       # FastAPI on :8000 (SERVE_GENERATOR=mock by default)
+make loadtest                    # asyncio load test: throughput + p50/p95/p99, cold vs warm
+# real model end-to-end:  make serve SERVE_GENERATOR=google/flan-t5-base
+```
+
+`POST /query {question}` → `{answer, sources, latency_ms:{planning,retrieval,reasoning,
+synthesis,total}, cache_hit}`; plus `/healthz`, `/metrics`, `/questions`. Local load-test
+numbers, the architecture, and an honest note on why throughput is CPU-bound locally
+(and batching is a GPU phenomenon) are in [results/SERVING.md](results/SERVING.md).
 
 ## License
 

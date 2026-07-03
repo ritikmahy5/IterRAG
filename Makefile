@@ -1,4 +1,4 @@
-.PHONY: install data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure test lint clean
+.PHONY: install data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest test lint clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -41,6 +41,20 @@ erroranalysis:
 # Regenerate the README results figure from results/verified_runs/ (no GPU).
 figure:
 	python3 scripts/plot_results.py
+
+# --- Serving --------------------------------------------------------------
+# Online serving API. Override the model with SERVE_GENERATOR (default: mock,
+# which isolates serving overhead; use e.g. google/flan-t5-base for end-to-end).
+SERVE_GENERATOR ?= mock
+SERVE_PORT      ?= 8000
+serve:
+	SERVE_GENERATOR=$(SERVE_GENERATOR) python3 -m uvicorn src.serving.app:app --port $(SERVE_PORT)
+
+# Load test a running server: make loadtest [HOST=... NREQ=...]
+HOST ?= http://127.0.0.1:$(SERVE_PORT)
+NREQ ?= 200
+loadtest:
+	python3 scripts/loadtest.py --host $(HOST) --n $(NREQ) --levels 1,4,16,64 --tag $(SERVE_GENERATOR)
 
 test:
 	pytest tests/ -v --cov=src
