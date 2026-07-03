@@ -5,10 +5,6 @@ retrieve-reason**: it interleaves retrieval with reasoning so that a generated r
 names the *bridge entity* and pulls in the next-hop document — the document a one-shot query
 can't reach because it isn't similar to the question.
 
-> Formerly **PARAG**. The system centers on iterative retrieval, hybrid (RRF) fusion, and
-> context aggregation; a learned planner and fusion MLP are included as optional components
-> (component study in `results/RESULTS.md`).
-
 ## Overview
 
 Standard RAG retrieves in a single shot, which fails on multi-hop questions whose evidence
