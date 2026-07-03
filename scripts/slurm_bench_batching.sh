@@ -14,5 +14,5 @@ export PYTHONPATH=/scratch/mahyavanshi.r/IterRAG:$PYTHONPATH
 export TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TQDM_DISABLE=1
 PY=/home/mahyavanshi.r/.conda/envs/forge/bin/python3
 echo "=== batching microbench ==="; echo "Node: $(hostname) | $(date)"; nvidia-smi --query-gpu=name --format=csv,noheader
-$PY scripts/bench_batching.py "${1:-Qwen/Qwen2.5-7B-Instruct}" "${2:-64}" "${3:-64}" "${4:-1,2,4,8,16,32}"
+$PY scripts/bench_batching.py "${1:-Qwen/Qwen2.5-7B-Instruct}" "${2:-64}" "${3:-64}" "${4:-1,2,4,8,16,32}" "${5:-3}"
 echo "Done: $(date)"

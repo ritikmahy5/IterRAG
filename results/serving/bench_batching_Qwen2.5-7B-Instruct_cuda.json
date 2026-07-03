@@ -1,58 +1,80 @@
 {
   "gen": "Qwen/Qwen2.5-7B-Instruct",
-  "n": 64,
+  "n": 128,
   "max_tokens": 64,
   "device": "cuda",
-  "seq_throughput": 14.638,
+  "repeats": 3,
+  "seq_throughput": 15.375,
   "rows": [
     {
       "mode": "sequential",
       "batch_size": 1,
-      "throughput": 14.638,
+      "tput_mean": 15.375,
+      "tput_std": 0.656,
       "speedup": 1.0,
-      "wall_s": 4.37
+      "latency_ms_mean": 65.165,
+      "latency_ms_std": 2.867,
+      "repeats": 3
     },
     {
       "mode": "batched",
       "batch_size": 1,
-      "throughput": 16.068,
-      "speedup": 1.1,
-      "wall_s": 3.98
+      "tput_mean": 15.969,
+      "tput_std": 0.006,
+      "speedup": 1.04,
+      "latency_ms_mean": 62.623,
+      "latency_ms_std": 0.022,
+      "repeats": 3
     },
     {
       "mode": "batched",
       "batch_size": 2,
-      "throughput": 11.308,
-      "speedup": 0.77,
-      "wall_s": 5.66
+      "tput_mean": 19.725,
+      "tput_std": 0.409,
+      "speedup": 1.28,
+      "latency_ms_mean": 101.437,
+      "latency_ms_std": 2.136,
+      "repeats": 3
     },
     {
       "mode": "batched",
       "batch_size": 4,
-      "throughput": 24.034,
-      "speedup": 1.64,
-      "wall_s": 2.66
+      "tput_mean": 25.534,
+      "tput_std": 0.321,
+      "speedup": 1.66,
+      "latency_ms_mean": 156.679,
+      "latency_ms_std": 1.987,
+      "repeats": 3
     },
     {
       "mode": "batched",
       "batch_size": 8,
-      "throughput": 30.727,
-      "speedup": 2.1,
-      "wall_s": 2.08
+      "tput_mean": 32.127,
+      "tput_std": 0.161,
+      "speedup": 2.09,
+      "latency_ms_mean": 249.021,
+      "latency_ms_std": 1.251,
+      "repeats": 3
     },
     {
       "mode": "batched",
       "batch_size": 16,
-      "throughput": 32.853,
-      "speedup": 2.24,
-      "wall_s": 1.95
+      "tput_mean": 34.602,
+      "tput_std": 0.054,
+      "speedup": 2.25,
+      "latency_ms_mean": 462.403,
+      "latency_ms_std": 0.727,
+      "repeats": 3
     },
     {
       "mode": "batched",
       "batch_size": 32,
-      "throughput": 33.622,
-      "speedup": 2.3,
-      "wall_s": 1.9
+      "tput_mean": 35.51,
+      "tput_std": 0.03,
+      "speedup": 2.31,
+      "latency_ms_mean": 901.166,
+      "latency_ms_std": 0.772,
+      "repeats": 3
     }
   ]
 }

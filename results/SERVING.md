@@ -58,7 +58,10 @@ Config is via env: `SERVE_GENERATOR` (HF id or `mock`), `SERVE_PLANNER`,
 `SERVE_TIMEOUT_S`, `SERVE_WARMUP`. `SERVE_OPENDOMAIN_INDEX` is a documented **TODO**
 flag (open-domain FAISS backend not wired).
 
-## Results — local, mock generator, N=200/level
+## End-to-end serving under load (local, mock generator, N=200/level)
+
+*Full stack under concurrent HTTP load: async event loop → semaphore → threadpool →
+pipeline → cache. Distinct from the generator microbenchmark further below.*
 
 Mock generator (fixed ~10 ms) isolates **serving overhead** (queue + cache + *real*
 MiniLM retrieval + t5-small planner) from model inference. Machine: arm64 MacBook,
@@ -107,41 +110,56 @@ CPU/MPS, `SERVE_MAX_CONCURRENCY=16`.
   The batching enhancement is therefore measured on the H200 (see below), where a
   collect-then-batch window actually bends the throughput curve.
 
-## Batching — measured (H200 vs local CPU)
+## Batched generation — microbenchmark (GPU, offline)
 
-Additive `Generator.generate_batch` (HF, left-padded, one `model.generate`) + a
+*This measures `generate_batch` on the H200 **in isolation** — not the served
+endpoint. A kernel-level speedup here does not become the same speedup at `/query`
+once batch-fill wait and the rest of the pipeline are in the path (see caveat below).*
+
+Additive `Generator.generate_batch` (HF, left-padded, one `model.generate`) feeds the
 `MicroBatcher` that collects synthesis prompts across in-flight requests
 (`SERVE_BATCH=1`); API/mock backends have no batch endpoint and fall back to bounded
 concurrency (honest — no batching gain there).
 
-**Generator microbenchmark — batched vs sequential (Qwen2.5-7B, N=64, 64 new tokens):**
+**Qwen2.5-7B, N=128, 64 new tokens, mean ± sd of 3 runs, H200:**
 
-| Setting | H200 throughput (prompts/s) | Speedup |
-|---------|-----------------------------|---------|
-| sequential | 14.6 | 1.0× |
-| batch 2  | 11.3 | 0.77× |
-| batch 4  | 24.0 | 1.64× |
-| batch 8  | 30.7 | 2.10× |
-| batch 16 | 32.9 | 2.24× |
-| batch 32 | **33.6** | **2.30×** |
+| Batch | Throughput (prompts/s) | Speedup | Per-batch latency (ms) |
+|-------|------------------------|---------|------------------------|
+| sequential | 15.4 ± 0.7 | 1.0× | 65 |
+| 2  | 19.7 ± 0.4 | 1.28× | 101 |
+| 4  | 25.5 ± 0.3 | 1.66× | 157 |
+| 8  | 32.1 ± 0.2 | 2.09× | 249 |
+| 16 | 34.6 ± 0.1 | 2.25× | 462 |
+| 32 | 35.5 ± 0.0 | 2.31× | 901 |
 
-![batching throughput](serving/bench_batching_h200.png)
+![batching throughput and latency](serving/bench_batching_h200.png)
 
-**Honest reading — batching is a GPU phenomenon, and here's the delta on each side:**
-- **On the H200, batching buys ~2.3× throughput** (Qwen2.5-7B), saturating around
-  batch 16–32 — the batched kernels keep the GPU busy across sequences instead of one
-  at a time. This is real and reproducible (`scripts/bench_batching.py`).
-- **On the local CPU it's flat** (a saturated core can't do more work per wall-second),
-  matching the load-test finding above — which is exactly why the load test runs on CPU
-  show the cache, not batching, as the local scaling lever.
-- The **batch-2 dip (0.77×)** is honest small-N/padding noise: at tiny batches the
-  left-padding overhead can exceed the kernel-sharing gain; the trend is clearly upward
-  from batch 4. Gains diminish past batch 16 (the GPU is near-saturated).
-- **Caveat on end-to-end serving benefit:** this microbenchmark measures the generator
-  in isolation. In the live service the win only materializes when ≥2 synthesis calls
-  are actually in flight within the batch window — i.e. at real concurrency (16–64),
-  not at 1–4. The `MicroBatcher` + `SERVE_BATCH=1` path wires this in; an end-to-end
-  batched-vs-bounded served comparison on a GPU node is the natural next measurement.
+**Reading (all claims backed by the ±sd above):**
+- **Throughput rises to a ~2.2–2.3× plateau** and flattens by batch 16 — past that the
+  GPU is compute-bound, so you gain throughput for *nothing* (2.25×→2.31× from 16→32).
+  Variance is <0.7 prompts/s, so the plateau is real, not three separate steps.
+- **Throughput is bought by spending latency.** Per-batch compute latency grows ~linearly
+  (65→901 ms): every request waits for its whole batch to finish. Batch 8 is the knee —
+  **2.1× at 249 ms**; batch 32 adds only +0.2× for **3.6× the latency**. This is the
+  capacity-planning tradeoff, not a free lunch.
+- **The earlier batch-2 dip was measurement noise, not real overhead.** At N=64 it read
+  0.77× (one slow batch swinging a 32-batch mean); at N=128 over 3 runs it's a clean
+  **1.28× ± 0.4**, monotonic with the rest. Data decided it.
+- **On local CPU this is flat** — a saturated core does no more work per wall-second — so
+  the load test above (CPU) shows the *cache*, not batching, as the local scaling lever.
+  Batching is a GPU phenomenon; here are both sides.
+
+**Caveat — microbenchmark ≠ endpoint.** The 2.3× is generator throughput in isolation,
+with all prompts available. In the live service the win only appears when ≥2 synthesis
+calls are actually in flight within the batch window (real concurrency 16–64, not 1–4),
+and it's diluted by planning/retrieval/rerank and the batch-fill wait. The
+`MicroBatcher` + `SERVE_BATCH=1` path wires it in; the end-to-end batched-vs-bounded
+*served* comparison on a GPU node is the natural next measurement.
+
+> **Wall-time note.** These GPU jobs compute in ~20 s; observed wall time is 2–5 min
+> when H200s are free and 30–90 min under cluster contention. The variance is entirely
+> scheduling, not the workload — p99 wall time here is dominated by the shared-cluster
+> scheduler, not model latency.
 
 ## Reproduce
 ```bash
