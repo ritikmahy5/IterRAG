@@ -48,6 +48,7 @@ from src.serving.obs import (
     cache_hit_var,
     configure_logging,
 )
+from src.serving.threads import configure_threads
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +122,13 @@ def _build_service_in_background(app: FastAPI, state: LifecycleState) -> threadi
         try:
             state.service = factory()
             app.state.service = state.service
+            # After the build, not before: configure_threads() reaches torch and
+            # faiss through sys.modules and must not be the thing that imports
+            # them (see src/serving/threads.py — doing so aborts the process on
+            # a duplicate OpenMP runtime). The build is what pulls them in.
+            # Warmup has already run by here, so the very first request is the
+            # first one measured under the final thread config.
+            app.state.thread_config = configure_threads()
             logger.info("service ready",
                         extra={"init_seconds": round(time.monotonic() - t0, 2)})
         except BaseException as exc:            # noqa: BLE001 - recorded, then surfaced via /readyz
