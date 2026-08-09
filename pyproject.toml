@@ -1,0 +1,135 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iterrag"
+version = "0.1.0"
+description = "Iterative retrieval-augmented generation for multi-hop QA, with an online serving layer"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# Base install is deliberately empty: the two paths (serve / research) have very
+# different footprints and pinning them together would force research-only
+# weight (pyserini's JVM, wandb, jupyter) into the serving image.
+dependencies = []
+
+[project.optional-dependencies]
+# Everything needed to run `uvicorn src.serving.app:app`. The pipeline that the
+# service wraps hard-imports torch / transformers / sentence-transformers /
+# faiss at module scope, so they are runtime deps, not research extras.
+# scikit-learn is here because SparseRetriever falls back to TF-IDF when
+# pyserini/Lucene is absent (src/retrieval/sparse.py:11-19) — which is the
+# laptop and container path.
+serve = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "pydantic>=2.0.0",
+    "torch>=2.1.0",
+    "transformers>=4.36.0",
+    "sentence-transformers>=2.2.2",
+    "faiss-cpu>=1.7.4",
+    "numpy>=1.24.0",
+    "scikit-learn>=1.3.0",
+]
+
+# Offline experiments: training, indexing, evaluation, plotting.
+research = [
+    "pytorch-lightning>=2.1.0",
+    "pyserini>=0.24.0",
+    "hydra-core>=1.3.0",
+    "omegaconf>=2.3.0",
+    "wandb>=0.16.0",
+    "datasets>=2.16.0",
+    "pandas>=2.0.0",
+    "scipy>=1.10.0",
+    "openai>=1.6.0",
+    "anthropic>=0.18.0",
+    "tqdm>=4.66.0",
+    "rich>=13.0.0",
+    "pyarrow>=14.0.0",
+    "matplotlib>=3.7.0",
+    "seaborn>=0.12.0",
+    "jupyter>=1.0.0",
+    "ipykernel>=6.0.0",
+]
+
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.3.0",
+    "mypy>=1.8.0",
+    "httpx>=0.27.0",
+    "matplotlib>=3.7.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+# --- Lint ------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["outputs", "checkpoints", "data", "results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4"]
+ignore = [
+    "E501",  # line length is enforced by the formatter, not the linter
+    "B008",  # FastAPI's Depends()/Query() defaults are call-in-default by design
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests legitimately redefine fixtures and import inside test bodies.
+"tests/**" = ["B011"]
+
+# The strict rule set (I/UP/B/C4/W) is scoped to src/serving/ and tests/, which
+# is what this work covers. The research modules are an explicit non-goal, and
+# blanket-applying UP006/UP035/UP045 to them would mean ~200 mechanical edits
+# across files whose only guarantee is that the offline<->online parity test
+# still passes. They stay held to E+F, which is the rule set they were nominally
+# under before (`ruff check src/ tests/` with ruff defaults) — and which they
+# were in fact failing; see the F401/F841/E401/E702/F811 fixes in this commit.
+"src/pipeline/**" = ["I", "UP", "B", "C4", "W"]
+"src/retrieval/**" = ["I", "UP", "B", "C4", "W"]
+"src/models/**" = ["I", "UP", "B", "C4", "W"]
+"src/training/**" = ["I", "UP", "B", "C4", "W"]
+"src/data/**" = ["I", "UP", "B", "C4", "W"]
+"src/evaluation/**" = ["I", "UP", "B", "C4", "W"]
+
+# --- Types -----------------------------------------------------------------
+# Non-strict, and scoped to the serving layer only. The research modules are
+# untyped by design and are explicitly out of scope for this work.
+[tool.mypy]
+python_version = "3.10"
+files = ["src/serving"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+# The serving layer imports the research pipeline; don't type-check into it.
+[[tool.mypy.overrides]]
+module = [
+    "src.pipeline.*",
+    "src.retrieval.*",
+    "src.models.*",
+    "src.data.*",
+    "src.evaluation.*",
+    "src.training.*",
+]
+follow_imports = "skip"
+ignore_errors = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

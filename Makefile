@@ -1,4 +1,4 @@
-.PHONY: install data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest test lint clean
+.PHONY: install install-serve constraints data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -10,6 +10,23 @@ DATASET  ?= hotpotqa
 
 install:
 	pip install -r requirements.txt
+
+# Serving path only (no research deps), pinned to the committed closure.
+install-serve:
+	pip install -e ".[serve,dev]" -c constraints.txt
+
+# Regenerate constraints.txt from a clean venv. See the header of that file for
+# the platform caveat.
+constraints:
+	rm -rf .venv-constraints
+	python3 -m venv .venv-constraints
+	.venv-constraints/bin/pip install --quiet --upgrade pip setuptools wheel
+	.venv-constraints/bin/pip install -e ".[serve]"
+	.venv-constraints/bin/pip freeze --exclude-editable > constraints.body
+	grep '^#' constraints.txt > constraints.head
+	cat constraints.head constraints.body > constraints.txt
+	rm -f constraints.head constraints.body
+	rm -rf .venv-constraints
 
 data:
 	bash scripts/download_data.sh
@@ -61,6 +78,10 @@ test:
 
 lint:
 	ruff check src/ tests/
+
+# Non-strict, scoped to src/serving/ (paths and settings live in pyproject.toml).
+typecheck:
+	mypy
 
 clean:
 	rm -rf indexes/ logs/ outputs/ wandb/ __pycache__ */__pycache__ **/__pycache__

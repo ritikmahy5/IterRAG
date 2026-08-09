@@ -2,6 +2,10 @@ __pycache__/
 *.pyc
 *.pyo
 *.egg-info/
+.venv/
+.venv-constraints/
+.mypy_cache/
+.ruff_cache/
 dist/
 build/
 .pytest_cache/

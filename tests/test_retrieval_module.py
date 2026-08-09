@@ -1,11 +1,8 @@
-import numpy as np
 import pytest
-import torch
 
 from src.retrieval.dense import DenseRetriever
 from src.retrieval.hybrid import HybridRetriever
 from src.retrieval.sparse import SparseRetriever
-
 
 CHUNKS = [
     {"title": "Doc A", "text": "Paris is the capital of France.", "chunk_id": "A__0"},
