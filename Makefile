@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest test lint typecheck clean
+.PHONY: install install-serve constraints data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -72,6 +72,12 @@ HOST ?= http://127.0.0.1:$(SERVE_PORT)
 NREQ ?= 200
 loadtest:
 	python3 scripts/loadtest.py --host $(HOST) --n $(NREQ) --levels 1,4,16,64 --tag $(SERVE_GENERATOR)
+
+# Confirmatory experiment: does server-side p50 scale with the worker cap while
+# throughput stays flat? Boots and tears down its own servers; no running server
+# needed. ~20 min.
+concurrency-sweep:
+	python3 scripts/concurrency_sweep.py
 
 test:
 	pytest tests/ -v --cov=src
