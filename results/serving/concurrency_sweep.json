@@ -1,0 +1,183 @@
+{
+  "experiment": "server p50 vs SERVE_MAX_CONCURRENCY at fixed client concurrency",
+  "generator": "mock",
+  "client_concurrency": 64,
+  "n_per_run": 100,
+  "repeats": 2,
+  "interleaved": true,
+  "runs": [
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 56.25,
+      "throughput_rps": 1.78,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 29862.69,
+        "p95": 36380.88,
+        "p99": 36689.92
+      },
+      "server_ms": {
+        "p50": 2222.12,
+        "p95": 2611.41,
+        "p99": 2693.09
+      },
+      "workers": 4,
+      "repeat": 0
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 100.39,
+      "throughput_rps": 1.0,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 55312.9,
+        "p95": 66776.25,
+        "p99": 67458.95
+      },
+      "server_ms": {
+        "p50": 7896.71,
+        "p95": 9027.84,
+        "p99": 9584.52
+      },
+      "workers": 8,
+      "repeat": 0
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 126.11,
+      "throughput_rps": 0.79,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 69120.91,
+        "p95": 85945.45,
+        "p99": 87442.98
+      },
+      "server_ms": {
+        "p50": 19962.49,
+        "p95": 23016.64,
+        "p99": 23962.04
+      },
+      "workers": 16,
+      "repeat": 0
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 57.75,
+      "throughput_rps": 1.73,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 30614.68,
+        "p95": 37474.71,
+        "p99": 37903.95
+      },
+      "server_ms": {
+        "p50": 2252.29,
+        "p95": 2665.41,
+        "p99": 2758.57
+      },
+      "workers": 4,
+      "repeat": 1
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 99.08,
+      "throughput_rps": 1.01,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 54144.75,
+        "p95": 65892.45,
+        "p99": 66667.15
+      },
+      "server_ms": {
+        "p50": 7814.38,
+        "p95": 8954.36,
+        "p99": 9471.95
+      },
+      "workers": 8,
+      "repeat": 1
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 126.56,
+      "throughput_rps": 0.79,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 69198.83,
+        "p95": 86205.69,
+        "p99": 87762.91
+      },
+      "server_ms": {
+        "p50": 19959.83,
+        "p95": 23339.38,
+        "p99": 24024.82
+      },
+      "workers": 16,
+      "repeat": 1
+    }
+  ],
+  "summary": [
+    {
+      "workers": 4,
+      "server_p50_ms": {
+        "median": 2252.29,
+        "min": 2222.12,
+        "max": 2252.29
+      },
+      "client_p50_ms": {
+        "median": 30614.68,
+        "min": 29862.69,
+        "max": 30614.68
+      },
+      "throughput_rps": {
+        "median": 1.78,
+        "min": 1.73,
+        "max": 1.78
+      },
+      "queueing_gap_ms": 28362.39
+    },
+    {
+      "workers": 8,
+      "server_p50_ms": {
+        "median": 7896.71,
+        "min": 7814.38,
+        "max": 7896.71
+      },
+      "client_p50_ms": {
+        "median": 55312.9,
+        "min": 54144.75,
+        "max": 55312.9
+      },
+      "throughput_rps": {
+        "median": 1.01,
+        "min": 1.0,
+        "max": 1.01
+      },
+      "queueing_gap_ms": 47416.19
+    },
+    {
+      "workers": 16,
+      "server_p50_ms": {
+        "median": 19962.49,
+        "min": 19959.83,
+        "max": 19962.49
+      },
+      "client_p50_ms": {
+        "median": 69198.83,
+        "min": 69120.91,
+        "max": 69198.83
+      },
+      "throughput_rps": {
+        "median": 0.79,
+        "min": 0.79,
+        "max": 0.79
+      },
+      "queueing_gap_ms": 49236.34
+    }
+  ]
+}
