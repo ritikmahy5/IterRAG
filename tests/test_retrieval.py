@@ -1,5 +1,5 @@
-import pytest
 import torch
+
 from src.models.fusion import FusionMLP
 
 

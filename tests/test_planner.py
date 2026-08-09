@@ -1,6 +1,7 @@
 import pytest
 import torch
-from src.models.planner import Planner, PlanStep
+
+from src.models.planner import Planner
 
 
 @pytest.fixture(scope="module")

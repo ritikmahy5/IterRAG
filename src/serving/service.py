@@ -11,7 +11,7 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 from src.evaluation.metrics import normalize_text
 from src.serving.cache import CachingRetriever, TTLCache
@@ -31,13 +31,13 @@ class MockGenerator:
         self.latency_s = latency_s
         self._calls = 0
 
-    def generate(self, prompt: str, system_prompt: Optional[str] = None) -> str:
+    def generate(self, prompt: str, system_prompt: str | None = None) -> str:
         self._calls += 1
         if self.latency_s:
             time.sleep(self.latency_s)
         return "mock-answer"
 
-    def telemetry(self) -> Dict[str, int]:
+    def telemetry(self) -> dict[str, int]:
         return {"calls": self._calls}
 
 
@@ -63,12 +63,12 @@ class ServiceConfig:
         # Open-domain FAISS backend is a documented TODO — flag only, not wired.
         self.opendomain_index = _env("SERVE_OPENDOMAIN_INDEX", "")
 
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in vars(self)}
 
 
 class Service:
-    def __init__(self, config: Optional[ServiceConfig] = None):
+    def __init__(self, config: ServiceConfig | None = None):
         from src.pipeline.factory import build_iterrag_components
         from src.pipeline.iterrag_pipeline import IterRAGPipeline
         from src.pipeline.orchestrator import DATASET_LOADERS
@@ -126,7 +126,7 @@ class Service:
         self.ready = True
         logger.info("Service ready.")
 
-    def answer(self, question: str, use_cache: bool = True) -> Dict[str, Any]:
+    def answer(self, question: str, use_cache: bool = True) -> dict[str, Any]:
         """Single-query path with exact-match query cache. Returns
         {answer, sources, latency_ms, cache_hit}. `use_cache=False` forces compute
         (used by the load test's cold-cache measurement)."""
@@ -158,7 +158,7 @@ class Service:
         self._log(question, resp)
         return resp
 
-    def _log(self, question: str, resp: Dict[str, Any]) -> None:
+    def _log(self, question: str, resp: dict[str, Any]) -> None:
         try:
             with self._log_path.open("a") as f:
                 f.write(json.dumps({

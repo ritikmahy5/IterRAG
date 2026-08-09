@@ -1,0 +1,54 @@
+# Build context hygiene: the serving image needs src/, pyproject.toml and
+# constraints.txt — nothing else. Datasets, checkpoints and result artifacts are
+# multi-GB and would otherwise be shipped into every layer.
+
+# Data and model weights
+data/
+checkpoints/
+indexes/
+outputs/
+wandb/
+*.pt
+*.bin
+*.safetensors
+*.faiss
+
+# Research artifacts and docs-only material
+results/
+experiments/
+notebooks/
+configs/
+
+# VCS and CI
+.git/
+.github/
+.gitignore
+
+# Local-only scratch and review notes (never leave this machine)
+*.local.md
+*.local.txt
+
+# Python build/test caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets and logs
+.env
+*.log
+logs/

@@ -76,7 +76,12 @@ class Reporter:
         self, results: List[Dict[str, Any]]
     ) -> str:
         lines = ["Comparison Report", "=" * 60]
-        header = f"{'System':<20} {'EM':>8} {'F1':>8} {'Dataset':>15}"
+        # BUG (pre-existing, deliberately not fixed here): `header` is built but
+        # never appended to `lines`, so compare() emits a headerless table. The
+        # fix is `lines.append(header)`, but that changes the output of a
+        # research-side reporter and this commit is packaging-only. Flagged for
+        # a separate decision rather than silently altering report output.
+        header = f"{'System':<20} {'EM':>8} {'F1':>8} {'Dataset':>15}"  # noqa: F841
 
         for r in results:
             exp = r.get("experiment", "?")

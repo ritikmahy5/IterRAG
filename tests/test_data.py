@@ -138,7 +138,7 @@ class TestTextChunker:
         chunks = chunker.chunk_corpus(corpus)
         assert len(chunks) > 1
         assert all(c["title"] == "Doc" for c in chunks)
-        assert len(set(c["chunk_id"] for c in chunks)) == len(chunks)
+        assert len({c["chunk_id"] for c in chunks}) == len(chunks)
 
     def test_chunk_empty_corpus(self):
         chunker = TextChunker()

@@ -10,7 +10,7 @@
 import threading
 import time
 from collections import OrderedDict
-from typing import Any, Optional
+from typing import Any
 
 from src.evaluation.metrics import normalize_text
 
@@ -19,12 +19,12 @@ class TTLCache:
     def __init__(self, max_size: int = 1024, ttl_s: float = 300.0):
         self.max_size = max_size
         self.ttl_s = ttl_s
-        self._store: "OrderedDict[str, tuple[float, Any]]" = OrderedDict()
+        self._store: OrderedDict[str, tuple[float, Any]] = OrderedDict()
         self._lock = threading.Lock()
         self.hits = 0
         self.misses = 0
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         now = time.time()
         with self._lock:
             item = self._store.get(key)

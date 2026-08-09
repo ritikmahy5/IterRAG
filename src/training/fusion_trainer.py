@@ -3,7 +3,7 @@ import logging
 import numpy as np
 import torch
 from pathlib import Path
-from typing import List, Tuple
+from typing import List
 
 from src.models.fusion import FusionMLP
 from src.data.hotpotqa import HotpotQADataset
@@ -106,7 +106,13 @@ def train_fusion_mlp(
 
     model = FusionMLP(hidden_dim=hidden_dim)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    pos_weight = torch.tensor([neg / max(pos, 1)])
+    # BUG (pre-existing, deliberately not fixed here): pos_weight is computed to
+    # correct class imbalance but never reaches the loss — and BCELoss does not
+    # accept it at all (that is BCEWithLogitsLoss, which also expects logits
+    # rather than the sigmoid output FusionMLP produces). So fusion training has
+    # been running unweighted. Fixing it would change trained-model behaviour and
+    # invalidate published fusion numbers; flagged for a separate decision.
+    pos_weight = torch.tensor([neg / max(pos, 1)])  # noqa: F841
     criterion = torch.nn.BCELoss()
 
     best_val_loss = float("inf")

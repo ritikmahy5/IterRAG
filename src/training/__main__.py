@@ -1,5 +1,4 @@
 import logging
-from pathlib import Path
 
 from src.training.planner_trainer import train_planner
 

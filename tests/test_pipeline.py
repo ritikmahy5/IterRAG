@@ -1,5 +1,5 @@
 import tempfile
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -77,8 +77,10 @@ class TestBaselinePipeline:
 
     @pytest.fixture
     def dataset(self):
+        import json
+        import os
+
         from src.data.hotpotqa import HotpotQADataset
-        import json, os
 
         data = [{
             "_id": "test1",
@@ -96,7 +98,6 @@ class TestBaselinePipeline:
         json.dump(data, path)
         path.close()
         yield HotpotQADataset(data_path=path.name, setting="distractor")
-        import os
         os.unlink(path.name)
 
     def test_runs_pipeline(

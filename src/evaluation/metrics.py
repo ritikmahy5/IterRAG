@@ -2,7 +2,7 @@ import re
 import string
 import time
 from collections import Counter
-from typing import Any, Dict, List, Tuple
+from typing import Dict, List, Tuple
 
 
 def normalize_text(text: str) -> str:

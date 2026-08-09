@@ -91,13 +91,15 @@ def test_answer_one_return_shape(dataset):
 # ---------------------------------------------------------------------------
 def test_ttlcache_hit_miss_ttl_and_evict():
     import time as _t
+
     from src.serving.cache import TTLCache
 
     c = TTLCache(max_size=2, ttl_s=0.2)
     assert c.get("a") is None                    # miss
     c.put("a", 1)
     assert c.get("a") == 1                        # hit
-    c.put("b", 2); c.put("c", 3)                  # evict LRU ("a")
+    c.put("b", 2)
+    c.put("c", 3)                                 # evict LRU ("a")
     assert c.get("a") is None
     _t.sleep(0.25)
     assert c.get("b") is None                     # expired by TTL
@@ -110,6 +112,7 @@ def test_ttlcache_hit_miss_ttl_and_evict():
 # ---------------------------------------------------------------------------
 def test_serving_metrics_concurrent_records_reconcile():
     import threading
+
     from src.serving.metrics import ServingMetrics
 
     m = ServingMetrics()
@@ -156,6 +159,7 @@ class _FakeService:
 @pytest.fixture
 def client():
     from fastapi.testclient import TestClient
+
     from src.serving import app as app_module
 
     app_module.app.state.service = _FakeService()   # skip real model build in lifespan
@@ -205,7 +209,7 @@ def test_generate_batch_parity_seq2seq():
         import pytest as _pt
         _pt.skip(f"flan-t5-small unavailable: {exc}")
     assert len(batched) == len(prompts)
-    match = sum(a == b for a, b in zip(single, batched)) / len(prompts)
+    match = sum(a == b for a, b in zip(single, batched, strict=True)) / len(prompts)
     assert match >= 0.9   # batched greedy ~= single greedy; allow rare flips
 
 
@@ -225,6 +229,7 @@ def test_microbatcher_batches_and_preserves_mapping():
     """Concurrent generate() calls get collected into batches, each caller gets
     its own correct result, and at least one real batch (size>1) forms."""
     import threading
+
     from src.serving.batching import MicroBatcher
 
     def fake_batch(prompts):           # identity-mapped "generation"

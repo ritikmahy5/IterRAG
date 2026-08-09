@@ -6,7 +6,6 @@ GIL luck (review #6). Percentiles are computed over a bounded window per stage.
 """
 import threading
 from collections import deque
-from typing import Deque, Dict
 
 _STAGES = ("planning", "retrieval", "reasoning", "synthesis", "total")
 
@@ -24,11 +23,11 @@ class ServingMetrics:
         self.requests = 0
         self.cache_hits = 0
         self.errors = 0
-        self._stage_samples: Dict[str, Deque[float]] = {
+        self._stage_samples: dict[str, deque[float]] = {
             s: deque(maxlen=window) for s in _STAGES
         }
 
-    def record(self, latency_ms: Dict[str, float], cache_hit: bool) -> None:
+    def record(self, latency_ms: dict[str, float], cache_hit: bool) -> None:
         with self._lock:
             self.requests += 1
             if cache_hit:
