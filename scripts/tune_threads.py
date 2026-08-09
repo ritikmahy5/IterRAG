@@ -33,11 +33,11 @@ import argparse
 import asyncio
 import json
 import os
+import statistics
 import tempfile
 from pathlib import Path
 
 from scripts.concurrency_sweep import run_arm
-from scripts.loadtest import pctl
 
 
 def _cores() -> int:
@@ -99,12 +99,20 @@ async def main() -> None:
                if r["workers"] == w and r["threads_label"] == label]
         rps = sorted(r["throughput_rps"] for r in got)
         srv = sorted(r["server_ms"]["p50"] for r in got)
+        # statistics.median, NOT pctl(): pctl is built for large latency arrays,
+        # where its index rounding is immaterial. Over 2-3 repeats it is simply
+        # wrong — pctl(x, 0.5) on two samples takes index int(0.5*2)=1, i.e. the
+        # MAX. That silently flattered every high-variance cell in the first run
+        # of this sweep and inverted its verdict.
+        med_rps = statistics.median(rps)
         summary.append({
             "workers": w, "threads_label": label, "threads_per_worker": threads,
-            "throughput_rps": {"median": pctl(rps, .5), "min": rps[0], "max": rps[-1]},
-            "server_p50_ms": {"median": pctl(srv, .5), "min": srv[0], "max": srv[-1]},
-            "spread_pct": round((rps[-1] - rps[0]) / pctl(rps, .5) * 100, 2)
-                          if pctl(rps, .5) else 0.0,
+            "throughput_rps": {"median": round(med_rps, 3),
+                               "min": rps[0], "max": rps[-1]},
+            "server_p50_ms": {"median": round(statistics.median(srv), 1),
+                              "min": srv[0], "max": srv[-1]},
+            "spread_pct": round((rps[-1] - rps[0]) / med_rps * 100, 2)
+                          if med_rps else 0.0,
         })
 
     best = max(summary, key=lambda s: s["throughput_rps"]["median"])
