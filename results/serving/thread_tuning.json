@@ -1,0 +1,604 @@
+{
+  "experiment": "throughput vs (worker cap x threads per worker)",
+  "cores": 12,
+  "generator": "mock",
+  "client_concurrency": 64,
+  "n_per_run": 100,
+  "repeats": 2,
+  "interleaved": true,
+  "runs": [
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 82.61,
+      "throughput_rps": 1.21,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 37934.56,
+        "p95": 56795.13,
+        "p99": 57839.72
+      },
+      "server_ms": {
+        "p50": 1639.75,
+        "p95": 2014.17,
+        "p99": 2213.03
+      },
+      "workers": 2,
+      "repeat": 0,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 59.85,
+      "throughput_rps": 1.67,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 28040.08,
+        "p95": 39905.04,
+        "p99": 40371.62
+      },
+      "server_ms": {
+        "p50": 1135.47,
+        "p95": 1475.74,
+        "p99": 1643.22
+      },
+      "workers": 2,
+      "repeat": 0,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 78.74,
+      "throughput_rps": 1.27,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 35962.2,
+        "p95": 53861.56,
+        "p99": 54733.98
+      },
+      "server_ms": {
+        "p50": 1554.04,
+        "p95": 1968.89,
+        "p99": 2187.47
+      },
+      "workers": 2,
+      "repeat": 0,
+      "threads_label": "cores_over_w(6)",
+      "threads_per_worker": "6"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 62.13,
+      "throughput_rps": 1.61,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 32457.17,
+        "p95": 40488.18,
+        "p99": 40930.76
+      },
+      "server_ms": {
+        "p50": 2394.04,
+        "p95": 2832.12,
+        "p99": 3131.41
+      },
+      "workers": 4,
+      "repeat": 0,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 77.59,
+      "throughput_rps": 1.29,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 41567.84,
+        "p95": 56809.32,
+        "p99": 57978.95
+      },
+      "server_ms": {
+        "p50": 2273.67,
+        "p95": 6500.3,
+        "p99": 7639.7
+      },
+      "workers": 4,
+      "repeat": 0,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 79.37,
+      "throughput_rps": 1.26,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 30340.73,
+        "p95": 56804.38,
+        "p99": 58939.27
+      },
+      "server_ms": {
+        "p50": 2332.98,
+        "p95": 8459.77,
+        "p99": 9085.46
+      },
+      "workers": 4,
+      "repeat": 0,
+      "threads_label": "cores_over_w(3)",
+      "threads_per_worker": "3"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 98.66,
+      "throughput_rps": 1.01,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 54458.03,
+        "p95": 65497.05,
+        "p99": 66046.66
+      },
+      "server_ms": {
+        "p50": 7799.37,
+        "p95": 9109.18,
+        "p99": 9561.36
+      },
+      "workers": 8,
+      "repeat": 0,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 107.83,
+      "throughput_rps": 0.93,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 60363.89,
+        "p95": 76556.68,
+        "p99": 77397.01
+      },
+      "server_ms": {
+        "p50": 7923.07,
+        "p95": 12224.82,
+        "p99": 14708.03
+      },
+      "workers": 8,
+      "repeat": 0,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 141.38,
+      "throughput_rps": 0.71,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 82281.4,
+        "p95": 99378.47,
+        "p99": 100751.51
+      },
+      "server_ms": {
+        "p50": 21370.18,
+        "p95": 29378.81,
+        "p99": 33911.82
+      },
+      "workers": 16,
+      "repeat": 0,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 119.08,
+      "throughput_rps": 0.84,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 66096.92,
+        "p95": 81038.98,
+        "p99": 88120.27
+      },
+      "server_ms": {
+        "p50": 18476.09,
+        "p95": 23767.59,
+        "p99": 28423.84
+      },
+      "workers": 16,
+      "repeat": 0,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 79.77,
+      "throughput_rps": 1.25,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 37794.32,
+        "p95": 54606.63,
+        "p99": 55253.09
+      },
+      "server_ms": {
+        "p50": 1576.42,
+        "p95": 1950.17,
+        "p99": 2039.05
+      },
+      "workers": 2,
+      "repeat": 1,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 66.44,
+      "throughput_rps": 1.51,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 29723.44,
+        "p95": 45325.02,
+        "p99": 46474.21
+      },
+      "server_ms": {
+        "p50": 1250.93,
+        "p95": 1652.91,
+        "p99": 1775.82
+      },
+      "workers": 2,
+      "repeat": 1,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 77.99,
+      "throughput_rps": 1.28,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 34965.46,
+        "p95": 53922.84,
+        "p99": 54615.92
+      },
+      "server_ms": {
+        "p50": 1534.3,
+        "p95": 1938.58,
+        "p99": 2157.57
+      },
+      "workers": 2,
+      "repeat": 1,
+      "threads_label": "cores_over_w(6)",
+      "threads_per_worker": "6"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 60.16,
+      "throughput_rps": 1.66,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 31338.99,
+        "p95": 39098.32,
+        "p99": 39613.08
+      },
+      "server_ms": {
+        "p50": 2331.52,
+        "p95": 2750.24,
+        "p99": 2922.65
+      },
+      "workers": 4,
+      "repeat": 1,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 57.33,
+      "throughput_rps": 1.74,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 29642.74,
+        "p95": 37299.23,
+        "p99": 37937.18
+      },
+      "server_ms": {
+        "p50": 2241.21,
+        "p95": 2597.43,
+        "p99": 2690.02
+      },
+      "workers": 4,
+      "repeat": 1,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 55.93,
+      "throughput_rps": 1.79,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 29375.59,
+        "p95": 36466.05,
+        "p99": 36695.84
+      },
+      "server_ms": {
+        "p50": 2182.35,
+        "p95": 2559.07,
+        "p99": 2709.79
+      },
+      "workers": 4,
+      "repeat": 1,
+      "threads_label": "cores_over_w(3)",
+      "threads_per_worker": "3"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 99.94,
+      "throughput_rps": 1.0,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 53534.21,
+        "p95": 66724.91,
+        "p99": 68345.45
+      },
+      "server_ms": {
+        "p50": 7918.11,
+        "p95": 9321.29,
+        "p99": 9586.48
+      },
+      "workers": 8,
+      "repeat": 1,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 88.08,
+      "throughput_rps": 1.14,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 48328.56,
+        "p95": 58937.43,
+        "p99": 60238.86
+      },
+      "server_ms": {
+        "p50": 7002.11,
+        "p95": 8213.73,
+        "p99": 8494.38
+      },
+      "workers": 8,
+      "repeat": 1,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 126.39,
+      "throughput_rps": 0.79,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 69146.11,
+        "p95": 86310.42,
+        "p99": 87913.28
+      },
+      "server_ms": {
+        "p50": 19949.15,
+        "p95": 22993.3,
+        "p99": 23965.87
+      },
+      "workers": 16,
+      "repeat": 1,
+      "threads_label": "default",
+      "threads_per_worker": null
+    },
+    {
+      "concurrency": 64,
+      "n": 100,
+      "wall_s": 120.43,
+      "throughput_rps": 0.83,
+      "cache_hits": 0,
+      "client_ms": {
+        "p50": 64366.55,
+        "p95": 81476.42,
+        "p99": 83688.92
+      },
+      "server_ms": {
+        "p50": 19031.05,
+        "p95": 21959.36,
+        "p99": 23055.32
+      },
+      "workers": 16,
+      "repeat": 1,
+      "threads_label": "one",
+      "threads_per_worker": "1"
+    }
+  ],
+  "summary": [
+    {
+      "workers": 4,
+      "threads_label": "default",
+      "threads_per_worker": null,
+      "throughput_rps": {
+        "median": 1.635,
+        "min": 1.61,
+        "max": 1.66
+      },
+      "server_p50_ms": {
+        "median": 2362.8,
+        "min": 2331.52,
+        "max": 2394.04
+      },
+      "spread_pct": 3.06
+    },
+    {
+      "workers": 2,
+      "threads_label": "one",
+      "threads_per_worker": "1",
+      "throughput_rps": {
+        "median": 1.59,
+        "min": 1.51,
+        "max": 1.67
+      },
+      "server_p50_ms": {
+        "median": 1193.2,
+        "min": 1135.47,
+        "max": 1250.93
+      },
+      "spread_pct": 10.06
+    },
+    {
+      "workers": 4,
+      "threads_label": "cores_over_w(3)",
+      "threads_per_worker": "3",
+      "throughput_rps": {
+        "median": 1.525,
+        "min": 1.26,
+        "max": 1.79
+      },
+      "server_p50_ms": {
+        "median": 2257.7,
+        "min": 2182.35,
+        "max": 2332.98
+      },
+      "spread_pct": 34.75
+    },
+    {
+      "workers": 4,
+      "threads_label": "one",
+      "threads_per_worker": "1",
+      "throughput_rps": {
+        "median": 1.515,
+        "min": 1.29,
+        "max": 1.74
+      },
+      "server_p50_ms": {
+        "median": 2257.4,
+        "min": 2241.21,
+        "max": 2273.67
+      },
+      "spread_pct": 29.7
+    },
+    {
+      "workers": 2,
+      "threads_label": "cores_over_w(6)",
+      "threads_per_worker": "6",
+      "throughput_rps": {
+        "median": 1.275,
+        "min": 1.27,
+        "max": 1.28
+      },
+      "server_p50_ms": {
+        "median": 1544.2,
+        "min": 1534.3,
+        "max": 1554.04
+      },
+      "spread_pct": 0.78
+    },
+    {
+      "workers": 2,
+      "threads_label": "default",
+      "threads_per_worker": null,
+      "throughput_rps": {
+        "median": 1.23,
+        "min": 1.21,
+        "max": 1.25
+      },
+      "server_p50_ms": {
+        "median": 1608.1,
+        "min": 1576.42,
+        "max": 1639.75
+      },
+      "spread_pct": 3.25
+    },
+    {
+      "workers": 8,
+      "threads_label": "one",
+      "threads_per_worker": "1",
+      "throughput_rps": {
+        "median": 1.035,
+        "min": 0.93,
+        "max": 1.14
+      },
+      "server_p50_ms": {
+        "median": 7462.6,
+        "min": 7002.11,
+        "max": 7923.07
+      },
+      "spread_pct": 20.29
+    },
+    {
+      "workers": 8,
+      "threads_label": "default",
+      "threads_per_worker": null,
+      "throughput_rps": {
+        "median": 1.005,
+        "min": 1.0,
+        "max": 1.01
+      },
+      "server_p50_ms": {
+        "median": 7858.7,
+        "min": 7799.37,
+        "max": 7918.11
+      },
+      "spread_pct": 1.0
+    },
+    {
+      "workers": 16,
+      "threads_label": "one",
+      "threads_per_worker": "1",
+      "throughput_rps": {
+        "median": 0.835,
+        "min": 0.83,
+        "max": 0.84
+      },
+      "server_p50_ms": {
+        "median": 18753.6,
+        "min": 18476.09,
+        "max": 19031.05
+      },
+      "spread_pct": 1.2
+    },
+    {
+      "workers": 16,
+      "threads_label": "default",
+      "threads_per_worker": null,
+      "throughput_rps": {
+        "median": 0.75,
+        "min": 0.71,
+        "max": 0.79
+      },
+      "server_p50_ms": {
+        "median": 20659.7,
+        "min": 19949.15,
+        "max": 21370.18
+      },
+      "spread_pct": 10.67
+    }
+  ],
+  "verdict": {
+    "aggregation": "statistics.median over repeats (was pctl(x,0.5), which on 2 samples returns the max)",
+    "baseline_cell": "W=8, threads=default (shipped default)",
+    "baseline_rps": 1.005,
+    "best_cell": "W=4, threads=default",
+    "best_rps": 1.635,
+    "speedup": 1.63,
+    "hypothesis": "thread partitioning raises achievable capacity",
+    "hypothesis_supported": false,
+    "conclusion": "The worker cap is the lever, not thread partitioning. W=4/default beats W=8/default by 1.63x with 3.1% and 1.0% within-cell spread. Explicit thread partitioning at W=4 measured 6-7% WORSE than leaving library defaults alone, but those cells carry 30-35% spread, so the honest reading is no detectable effect rather than a harmful one. Underpowered at 2 repeats; re-run with >=3 before acting on the partitioning question specifically."
+  }
+}
