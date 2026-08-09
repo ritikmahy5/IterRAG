@@ -31,6 +31,7 @@ import asyncio
 import json
 import os
 import socket
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -40,7 +41,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scripts.loadtest import pctl, run_level  # noqa: E402
+from scripts.loadtest import run_level  # noqa: E402
 
 
 def _free_port() -> int:
@@ -153,12 +154,18 @@ async def main() -> None:
         srv = sorted(r["server_ms"]["p50"] for r in got)
         cli = sorted(r["client_ms"]["p50"] for r in got)
         rps = sorted(r["throughput_rps"] for r in got)
+        # statistics.median, NOT pctl(): over 2-3 repeats pctl(x, 0.5) takes
+        # index int(0.5*n), which on two samples is the MAX, not the middle.
+        # pctl stays correct for the large per-request latency arrays it was
+        # written for; it is wrong as a repeat aggregator.
+        med_srv, med_cli = statistics.median(srv), statistics.median(cli)
         summary.append({
             "workers": w,
-            "server_p50_ms": {"median": pctl(srv, .5), "min": srv[0], "max": srv[-1]},
-            "client_p50_ms": {"median": pctl(cli, .5), "min": cli[0], "max": cli[-1]},
-            "throughput_rps": {"median": pctl(rps, .5), "min": rps[0], "max": rps[-1]},
-            "queueing_gap_ms": round(pctl(cli, .5) - pctl(srv, .5), 2),
+            "server_p50_ms": {"median": round(med_srv, 1), "min": srv[0], "max": srv[-1]},
+            "client_p50_ms": {"median": round(med_cli, 1), "min": cli[0], "max": cli[-1]},
+            "throughput_rps": {"median": round(statistics.median(rps), 3),
+                               "min": rps[0], "max": rps[-1]},
+            "queueing_gap_ms": round(med_cli - med_srv, 2),
         })
 
     out = Path("results/serving")
