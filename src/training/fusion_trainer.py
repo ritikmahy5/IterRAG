@@ -106,12 +106,11 @@ def train_fusion_mlp(
 
     model = FusionMLP(hidden_dim=hidden_dim)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    # BUG (pre-existing, deliberately not fixed here): pos_weight is computed to
-    # correct class imbalance but never reaches the loss — and BCELoss does not
-    # accept it at all (that is BCEWithLogitsLoss, which also expects logits
-    # rather than the sigmoid output FusionMLP produces). So fusion training has
-    # been running unweighted. Fixing it would change trained-model behaviour and
-    # invalidate published fusion numbers; flagged for a separate decision.
+    # FIXME(#1): computed but never reaches the loss, so fusion training runs
+    # unweighted. BCELoss cannot take pos_weight (that is BCEWithLogitsLoss,
+    # which also wants logits rather than FusionMLP's sigmoid output), so the
+    # fix spans the model, the loss and the inference call sites. Left in place
+    # because either resolution changes validated research output.
     pos_weight = torch.tensor([neg / max(pos, 1)])  # noqa: F841
     criterion = torch.nn.BCELoss()
 
