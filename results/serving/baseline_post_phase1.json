@@ -1,0 +1,153 @@
+{
+  "host": "http://127.0.0.1:8100",
+  "n": 200,
+  "levels": [
+    1,
+    4,
+    16,
+    64
+  ],
+  "server_config": "SERVE_MAX_CONCURRENCY=8,SERVE_GENERATOR=mock,SERVE_LOG_LEVEL=INFO",
+  "results": {
+    "cold": [
+      {
+        "concurrency": 1,
+        "n": 200,
+        "wall_s": 265.74,
+        "throughput_rps": 0.75,
+        "cache_hits": 0,
+        "client_ms": {
+          "p50": 1167.65,
+          "p95": 2800.47,
+          "p99": 4389.29
+        },
+        "server_ms": {
+          "p50": 1122.88,
+          "p95": 2747.38,
+          "p99": 4315.74
+        }
+      },
+      {
+        "concurrency": 4,
+        "n": 200,
+        "wall_s": 164.65,
+        "throughput_rps": 1.21,
+        "cache_hits": 0,
+        "client_ms": {
+          "p50": 2525.83,
+          "p95": 6458.73,
+          "p99": 7025.68
+        },
+        "server_ms": {
+          "p50": 2492.34,
+          "p95": 6389.92,
+          "p99": 6977.19
+        }
+      },
+      {
+        "concurrency": 16,
+        "n": 200,
+        "wall_s": 191.74,
+        "throughput_rps": 1.04,
+        "cache_hits": 0,
+        "client_ms": {
+          "p50": 15261.2,
+          "p95": 16562.04,
+          "p99": 16995.29
+        },
+        "server_ms": {
+          "p50": 7548.6,
+          "p95": 8776.29,
+          "p99": 9220.02
+        }
+      },
+      {
+        "concurrency": 64,
+        "n": 200,
+        "wall_s": 190.88,
+        "throughput_rps": 1.05,
+        "cache_hits": 0,
+        "client_ms": {
+          "p50": 59906.02,
+          "p95": 63641.61,
+          "p99": 64778.86
+        },
+        "server_ms": {
+          "p50": 7541.28,
+          "p95": 8726.53,
+          "p99": 8997.86
+        }
+      }
+    ],
+    "warm": [
+      {
+        "concurrency": 1,
+        "n": 200,
+        "wall_s": 0.15,
+        "throughput_rps": 1326.82,
+        "cache_hits": 200,
+        "client_ms": {
+          "p50": 0.61,
+          "p95": 1.05,
+          "p99": 4.25
+        },
+        "server_ms": {
+          "p50": 0.01,
+          "p95": 0.01,
+          "p99": 0.02
+        }
+      },
+      {
+        "concurrency": 4,
+        "n": 200,
+        "wall_s": 0.07,
+        "throughput_rps": 2853.1,
+        "cache_hits": 200,
+        "client_ms": {
+          "p50": 1.23,
+          "p95": 1.71,
+          "p99": 3.2
+        },
+        "server_ms": {
+          "p50": 0.01,
+          "p95": 0.01,
+          "p99": 0.02
+        }
+      },
+      {
+        "concurrency": 16,
+        "n": 200,
+        "wall_s": 0.22,
+        "throughput_rps": 896.29,
+        "cache_hits": 200,
+        "client_ms": {
+          "p50": 13.72,
+          "p95": 35.41,
+          "p99": 62.84
+        },
+        "server_ms": {
+          "p50": 0.01,
+          "p95": 0.01,
+          "p99": 0.02
+        }
+      },
+      {
+        "concurrency": 64,
+        "n": 200,
+        "wall_s": 0.22,
+        "throughput_rps": 910.34,
+        "cache_hits": 200,
+        "client_ms": {
+          "p50": 26.06,
+          "p95": 161.07,
+          "p99": 163.79
+        },
+        "server_ms": {
+          "p50": 0.01,
+          "p95": 0.03,
+          "p99": 0.04
+        }
+      }
+    ]
+  }
+}

@@ -136,3 +136,6 @@ ignore_errors = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+markers = [
+    "slow: spawns a real uvicorn subprocess (lifecycle/signal tests)",
+]

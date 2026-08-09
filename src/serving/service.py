@@ -6,15 +6,15 @@ isn't a cold-start outlier, and answers single queries with an exact-match query
 cache + sub-query retrieval cache. Everything is configurable via env so it runs
 locally with a small ungated generator (no cluster).
 """
-import json
 import logging
 import os
 import time
-from pathlib import Path
 from typing import Any
 
 from src.evaluation.metrics import normalize_text
 from src.serving.cache import CachingRetriever, TTLCache
+from src.serving.obs import request_id_var
+from src.serving.reqlog import RequestLogWriter
 
 logger = logging.getLogger(__name__)
 
@@ -116,8 +116,10 @@ class Service:
             max_plan_steps=5, max_context_chars=c.max_context_chars,
         )
         self.query_cache = TTLCache(max_size=c.cache_size, ttl_s=c.cache_ttl_s)
-        self._log_path = Path(c.request_log)
-        self._log_path.parent.mkdir(parents=True, exist_ok=True)
+        # One writer thread owns the file handle; request threads only enqueue.
+        # Previously every request opened, wrote and closed the same path from
+        # whichever worker thread served it, with no lock.
+        self.request_log = RequestLogWriter(c.request_log)
         self.ready = False
 
         if c.warmup and self.sample_questions:
@@ -159,11 +161,17 @@ class Service:
         return resp
 
     def _log(self, question: str, resp: dict[str, Any]) -> None:
-        try:
-            with self._log_path.open("a") as f:
-                f.write(json.dumps({
-                    "ts": time.time(), "q": question[:200],
-                    "cache_hit": resp["cache_hit"], "latency_ms": resp["latency_ms"],
-                }) + "\n")
-        except Exception:  # observability must never break serving
-            logger.debug("request log write failed", exc_info=True)
+        # Non-blocking enqueue; drops rather than adding latency if the writer
+        # falls behind. Carries the request id so the JSONL and the structured
+        # logs can be joined.
+        self.request_log.write({
+            "ts": time.time(),
+            "request_id": request_id_var.get(),
+            "q": question[:200],
+            "cache_hit": resp["cache_hit"],
+            "latency_ms": resp["latency_ms"],
+        })
+
+    def close(self) -> None:
+        """Flush the request log. Called from the app's drain path."""
+        self.request_log.close()
