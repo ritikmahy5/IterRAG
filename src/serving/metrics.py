@@ -23,6 +23,11 @@ class ServingMetrics:
         self.requests = 0
         self.cache_hits = 0
         self.errors = 0
+        # Cancellations are counted by reason and kept OUT of `errors`. A user
+        # hitting stop raises the same asyncio.CancelledError as a shutdown
+        # deadline, and folding client disconnects into the error rate would
+        # poison the CI error-rate gate with things that are not server faults.
+        self.cancelled: dict[str, int] = {}
         self._stage_samples: dict[str, deque[float]] = {
             s: deque(maxlen=window) for s in _STAGES
         }
@@ -42,6 +47,12 @@ class ServingMetrics:
             self.requests += 1
             self.errors += 1
 
+    def record_cancelled(self, reason: str) -> None:
+        """Count a cancelled request. Not an error; see `cancelled` above."""
+        with self._lock:
+            self.requests += 1
+            self.cancelled[reason] = self.cancelled.get(reason, 0) + 1
+
     def snapshot(self) -> dict:
         with self._lock:
             stages = {}
@@ -56,6 +67,7 @@ class ServingMetrics:
             return {
                 "requests": self.requests,
                 "errors": self.errors,
+                "cancelled": dict(self.cancelled),
                 "cache_hits": self.cache_hits,
                 "cache_hit_rate": (self.cache_hits / self.requests) if self.requests else 0.0,
                 "latency_ms": stages,

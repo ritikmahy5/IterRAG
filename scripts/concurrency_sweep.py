@@ -80,14 +80,21 @@ async def _wait_ready(host: str, proc: subprocess.Popen | None = None,
     raise TimeoutError(f"server not ready within {timeout_s}s")
 
 
-async def run_arm(workers: int, n: int, concurrency: int, log_dir: Path) -> dict:
-    """Boot a server pinned to `workers` threads, load it, tear it down."""
+async def run_arm(workers: int, n: int, concurrency: int, log_dir: Path,
+                  extra_env: dict[str, str] | None = None) -> dict:
+    """Boot a server pinned to `workers` threads, load it, tear it down.
+
+    `extra_env` is applied to the child only, which is the only way to set
+    OMP_NUM_THREADS meaningfully — OpenMP reads it at library load, so it has to
+    be in the environment before the interpreter imports torch.
+    """
     port = _free_port()
     host = f"http://127.0.0.1:{port}"
     env = {
         **os.environ,
         "SERVE_GENERATOR": "mock",
         "SERVE_MAX_CONCURRENCY": str(workers),
+        **(extra_env or {}),
     }
     # Captured, not discarded: a server that dies at boot must be diagnosable.
     log_path = log_dir / f"server_w{workers}_p{port}.log"

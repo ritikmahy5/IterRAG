@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
+.PHONY: install install-serve constraints tune data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -7,6 +7,11 @@ GEN      ?= Qwen/Qwen2.5-7B-Instruct
 MAX_CTX  ?= 4000
 PLANNER  ?= checkpoints/planner/final
 DATASET  ?= hotpotqa
+
+# Thread/worker tuning sweep knobs (make tune)
+TUNE_WORKERS ?= 2,4,8,16
+TUNE_N       ?= 100
+TUNE_REPEATS ?= 2
 
 install:
 	pip install -r requirements.txt
@@ -62,10 +67,33 @@ figure:
 # --- Serving --------------------------------------------------------------
 # Online serving API. Override the model with SERVE_GENERATOR (default: mock,
 # which isolates serving overhead; use e.g. google/flan-t5-base for end-to-end).
-SERVE_GENERATOR ?= mock
-SERVE_PORT      ?= 8000
+SERVE_GENERATOR       ?= mock
+SERVE_PORT            ?= 8000
+# What actually bounds the drain is uvicorn's own graceful-shutdown timeout, not
+# anything in lifespan: uvicorn holds in-flight requests open *before* it runs
+# lifespan shutdown. Wire the two together so SERVE_DRAIN_TIMEOUT_S means what it
+# says. Requests still running when it expires come back as 503, not 500.
+SERVE_DRAIN_TIMEOUT_S ?= 30
+# Threads each worker may use. Left unset by default: the right value is
+# host-dependent (roughly cores/workers) and hardcoding one laptop's answer would
+# overfit — derive it with `make tune`. OMP_NUM_THREADS has to be exported before
+# Python imports torch, which is why it is set here in the launcher rather than
+# in the app.
+SERVE_THREADS_PER_WORKER ?=
+_THREAD_ENV = $(if $(SERVE_THREADS_PER_WORKER),\
+  OMP_NUM_THREADS=$(SERVE_THREADS_PER_WORKER) \
+  MKL_NUM_THREADS=$(SERVE_THREADS_PER_WORKER) \
+  SERVE_THREADS_PER_WORKER=$(SERVE_THREADS_PER_WORKER),)
 serve:
-	SERVE_GENERATOR=$(SERVE_GENERATOR) python3 -m uvicorn src.serving.app:app --port $(SERVE_PORT)
+	SERVE_GENERATOR=$(SERVE_GENERATOR) SERVE_DRAIN_TIMEOUT_S=$(SERVE_DRAIN_TIMEOUT_S) \
+	$(_THREAD_ENV) \
+	python3 -m uvicorn src.serving.app:app --port $(SERVE_PORT) \
+	  --timeout-graceful-shutdown $(SERVE_DRAIN_TIMEOUT_S)
+
+# Find the throughput knee: worker cap x threads-per-worker. Boots and tears down
+# its own servers. ~1-2 h at defaults; narrow with WORKERS=... N=...
+tune:
+	python3 -m scripts.tune_threads --workers $(TUNE_WORKERS) --n $(TUNE_N) --repeats $(TUNE_REPEATS)
 
 # Load test a running server: make loadtest [HOST=... NREQ=...]
 HOST ?= http://127.0.0.1:$(SERVE_PORT)
