@@ -1,4 +1,5 @@
 import logging
+import time
 from typing import Any, Dict, List
 
 from src.evaluation.metrics import LatencyTracker, evaluate_answers, recall_at_k
@@ -6,6 +7,22 @@ from src.evaluation.reporter import Reporter
 from src.models.generator import Generator
 from src.models.planner import PlanStep, Planner
 from src.retrieval.hybrid import HybridRetriever
+
+
+class DeadlineExceeded(Exception):
+    """Raised at a pipeline stage boundary when the caller's deadline has passed.
+
+    Exists because a request that has already timed out client-side still runs to
+    completion in its worker thread: the semaphore is released but the thread is
+    not, so capacity silently drops until it finishes. Measured: with two hung
+    requests, a third acquired a semaphore slot and then waited a full deadline
+    for a worker that never came.
+
+    A synchronous call cannot be pre-empted, but it *can* be asked to stop at the
+    next boundary. That bounds the leak to the longest single stage rather than
+    the whole request.
+    """
+
 
 logger = logging.getLogger(__name__)
 
@@ -141,7 +158,8 @@ class IterRAGPipeline:
         return stages
 
     def answer_one(
-        self, question: str, tracker: LatencyTracker | None = None
+        self, question: str, tracker: LatencyTracker | None = None,
+        deadline: float | None = None,
     ) -> Dict[str, Any]:
         """Single-query path extracted from the batch loop — plan → retrieve×steps
         → dedup → rerank → synthesize. Records stage timings into `tracker` (fresh
@@ -149,6 +167,16 @@ class IterRAGPipeline:
         is measured identically. Returns {answer, retrieved_ids, sources, latency_ms}.
         """
         tracker = tracker if tracker is not None else LatencyTracker()
+
+        def _check(stage: str) -> None:
+            """Abandon at a stage boundary if the caller's deadline has passed.
+
+            `deadline` is a time.monotonic() timestamp and defaults to None, so
+            the offline batch path is bit-identical and the offline<->online
+            parity test is unaffected.
+            """
+            if deadline is not None and time.monotonic() > deadline:
+                raise DeadlineExceeded(f"deadline passed after {stage}")
 
         with LatencyTracker.timer() as t:
             plan_text = self.planner.generate_plan(question)
@@ -162,6 +190,7 @@ class IterRAGPipeline:
                     sub_query=question, retriever_type="hybrid", fusion_weight=0.5,
                 )]
         tracker.record("planning", t.elapsed)
+        _check("planning")
 
         all_retrieved: List[Dict] = []
         reasoning_chain: List[str] = []
@@ -170,6 +199,7 @@ class IterRAGPipeline:
                 step_results = self.retriever.search(step.sub_query)
             tracker.record("retrieval", t.elapsed)
             all_retrieved.extend(step_results)
+            _check("retrieval")
 
             if not self.aggregate and step_results:
                 prior = "\n".join(reasoning_chain[-self.max_context_steps:]) if reasoning_chain else "(none)"
@@ -187,6 +217,9 @@ class IterRAGPipeline:
                     reasoning = self.generator.generate(reasoning_prompt)
                 tracker.record("reasoning", t.elapsed)
                 reasoning_chain.append(reasoning)
+                _check("reasoning")
+
+        _check("retrieve-reason loop")
 
         retrieved: List[str] = []
         seen_chunk_ids: set[str] = set()

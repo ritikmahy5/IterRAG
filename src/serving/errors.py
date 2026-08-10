@@ -91,6 +91,16 @@ def _response(request: Request, status: int, code: str, message: str,
 
 
 def install_exception_handlers(app: FastAPI) -> None:
+    # A worker that abandoned at a stage boundary because its deadline passed.
+    # Normally nobody observes it — wait_for has already answered the client —
+    # but if it does surface it is the same condition as the execution deadline,
+    # so it must not become a 500.
+    from src.pipeline.iterrag_pipeline import DeadlineExceeded
+
+    @app.exception_handler(DeadlineExceeded)
+    async def _deadline(request: Request, exc: DeadlineExceeded) -> JSONResponse:
+        return _response(request, 503, "deadline_exceeded", str(exc), retry_after=1)
+
     @app.exception_handler(ServingError)
     async def _serving_error(request: Request, exc: ServingError) -> JSONResponse:
         return _response(request, exc.status_code, exc.code, exc.message,

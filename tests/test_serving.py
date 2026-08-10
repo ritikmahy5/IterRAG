@@ -144,7 +144,9 @@ class _FakeService:
     def __init__(self):
         self._seen = set()
 
-    def answer(self, question, use_cache=True):
+    # Mirrors the real Service signature, deadline included. A fake that
+    # drifts from the real interface stops testing the real contract.
+    def answer(self, question, use_cache=True, deadline=None):
         hit = use_cache and question in self._seen
         self._seen.add(question)
         return {

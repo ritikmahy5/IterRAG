@@ -112,3 +112,35 @@ def test_mock_generator_reports_telemetry():
     assert gen.generate("prompt") == "mock-answer"
     gen.generate("another")
     assert gen.telemetry() == {"calls": 2}
+
+
+# ---------------------------------------------------------------------------
+# Stage-boundary deadlines
+# ---------------------------------------------------------------------------
+def test_pipeline_without_a_deadline_is_unchanged():
+    """The offline batch path passes no deadline, so behaviour must be
+    bit-identical — this is what keeps the offline<->online parity test valid."""
+    import inspect
+
+    from src.pipeline.iterrag_pipeline import IterRAGPipeline
+    sig = inspect.signature(IterRAGPipeline.answer_one)
+    assert sig.parameters["deadline"].default is None
+
+
+@pytest.mark.slow
+def test_expired_deadline_abandons_at_a_stage_boundary(service):
+    """A timed-out request should stop at the next boundary rather than run to
+    completion — that is what bounds the orphan leak to one stage."""
+    import time as _t
+
+    from src.pipeline.iterrag_pipeline import DeadlineExceeded
+    with pytest.raises(DeadlineExceeded):
+        service.answer(service.sample_questions[0], use_cache=False,
+                       deadline=_t.monotonic() - 1)     # already passed
+
+
+@pytest.mark.slow
+def test_generous_deadline_does_not_interfere(service):
+    r = service.answer(service.sample_questions[2], use_cache=False,
+                       deadline=__import__("time").monotonic() + 300)
+    assert r["answer"]

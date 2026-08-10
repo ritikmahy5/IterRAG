@@ -21,7 +21,7 @@ class _FakeService:
     ready = True
     sample_questions = ["q0"]
 
-    def answer(self, question, use_cache=True):
+    def answer(self, question, use_cache=True, deadline=None):
         return {
             "answer": f"a:{question}", "sources": [],
             "latency_ms": {"planning": 1.0, "retrieval": 2.0, "reasoning": 0.0,

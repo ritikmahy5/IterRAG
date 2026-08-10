@@ -347,8 +347,17 @@ async def query(req: QueryRequest):
             #    was in fact fully occupied. The concurrent.futures.Future below
             #    completes only when the thread actually finishes.
             ctx = contextvars.copy_context()
+            # The same deadline the async side enforces, handed to the worker so
+            # it stops at a pipeline stage boundary instead of running to
+            # completion after the client has already been answered. wait_for
+            # bounds what the CLIENT waits; this bounds what the POOL spends.
+            # Without it a timed-out request keeps a thread the semaphore has
+            # already released — admission granted against capacity that no
+            # longer exists (measured: chaos.json, hung-generator scenario).
+            deadline = time.monotonic() + TIMEOUT_S
             cfut = app.state.executor.submit(
-                ctx.run, st.service.answer, req.question, not req.no_cache
+                ctx.run, st.service.answer, req.question, not req.no_cache,
+                deadline,
             )
             fut = asyncio.wrap_future(cfut)
             try:
