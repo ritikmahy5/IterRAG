@@ -1,6 +1,9 @@
-# syntax=docker/dockerfile:1
-#
 # Multi-stage build for the IterRAG serving layer.
+#
+# No `# syntax=` directive on purpose. It makes BuildKit fetch a frontend image
+# from Docker Hub on every build, which is a network dependency this file does
+# not need — nothing here uses syntax-v1-only features. A CI run already failed
+# on exactly that fetch timing out while the build itself was fine.
 #
 # Sizing decisions come from results/serving/gil_probe.json rather than from
 # convention. The measured bottleneck is the GIL, not cores: at constant total
