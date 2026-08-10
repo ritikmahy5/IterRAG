@@ -2,12 +2,12 @@
   "experiment": "aggregate throughput vs (processes x workers-per-process)",
   "cores": 12,
   "p_cores_declared": 8,
-  "threads_per_worker": "1",
+  "threads_per_worker": "1,",
   "generator": "mock",
   "cache": "cold (no_cache=True) in every arm",
   "run_meta": {
-    "utc": "2026-08-10T02:01:41Z",
-    "git_sha": "c2cd3b2",
+    "utc": "2026-08-10T02:25:57Z",
+    "git_sha": "72f99a9",
     "git_dirty": true,
     "note": "GIL vs core-saturation probe",
     "env": {
@@ -32,42 +32,864 @@
   },
   "runs": [
     {
-      "processes": 1,
-      "workers_per_process": 8,
+      "processes": 4,
+      "workers_per_process": 2,
       "total_workers": 8,
       "threads_per_worker": "1",
-      "total_n": 40,
-      "concurrency_per_process": 32,
-      "wall_s": 37.04,
-      "aggregate_rps": 1.08,
+      "total_n": 120,
+      "concurrency_per_process": 8,
+      "wall_s": 31.5,
+      "aggregate_rps": 3.83,
       "per_process_rps": [
-        1.08
+        0.95,
+        0.96,
+        0.96,
+        0.96
       ],
-      "server_p50_ms": 7372.0,
-      "cpu_percent_mean": 398.6,
-      "cpu_percent_max": 437.8,
-      "rss_mb_total": 1844.2,
-      "rss_mb_per_process": 1844.2,
+      "server_p50_ms": 1991.9,
+      "cpu_percent_mean": 728.1,
+      "cpu_percent_max": 773.3,
+      "rss_mb_total": 3333.1,
+      "rss_mb_per_process": 833.3,
+      "rss_series_mb": [
+        3881.2,
+        3992.0,
+        4082.6,
+        4178.5,
+        4191.5,
+        4280.8,
+        4273.4,
+        3953.0,
+        4023.1,
+        3954.2,
+        4059.6,
+        4115.6,
+        3960.3,
+        3280.2,
+        3198.0,
+        3030.2,
+        3134.5,
+        3220.5,
+        3167.9,
+        3127.7,
+        2993.7,
+        3158.3,
+        3250.0,
+        3316.1,
+        3312.6,
+        3350.0,
+        3249.7,
+        3283.8
+      ],
+      "rss_first_mb": 3881.2,
+      "rss_last_mb": 3283.8,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
       "repeat": 0
     },
     {
-      "processes": 2,
-      "workers_per_process": 4,
+      "processes": 4,
+      "workers_per_process": 2,
+      "total_workers": 8,
+      "threads_per_worker": null,
+      "total_n": 120,
+      "concurrency_per_process": 8,
+      "wall_s": 37.45,
+      "aggregate_rps": 3.23,
+      "per_process_rps": [
+        0.81,
+        0.8,
+        0.81,
+        0.81
+      ],
+      "server_p50_ms": 2386.8,
+      "cpu_percent_mean": 775.4,
+      "cpu_percent_max": 838.9,
+      "rss_mb_total": 3679.3,
+      "rss_mb_per_process": 919.8,
+      "rss_series_mb": [
+        4117.4,
+        4176.8,
+        4312.0,
+        4323.9,
+        4163.4,
+        4252.5,
+        4345.0,
+        4419.9,
+        4444.0,
+        4127.0,
+        4122.0,
+        4072.8,
+        3639.7,
+        3799.0,
+        3932.5,
+        4019.6,
+        3960.1,
+        3690.5,
+        3668.0,
+        3503.8,
+        3398.2,
+        3367.7,
+        3296.6,
+        3331.3,
+        3366.5,
+        3374.6,
+        3377.7,
+        3401.2,
+        3297.9,
+        3227.5,
+        3339.5,
+        3264.0,
+        3373.8,
+        3387.2
+      ],
+      "rss_first_mb": 4117.4,
+      "rss_last_mb": 3387.2,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 0
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
       "total_workers": 8,
       "threads_per_worker": "1",
-      "total_n": 80,
-      "concurrency_per_process": 16,
-      "wall_s": 27.92,
-      "aggregate_rps": 2.88,
+      "total_n": 240,
+      "concurrency_per_process": 4,
+      "wall_s": 67.0,
+      "aggregate_rps": 3.62,
       "per_process_rps": [
-        1.45,
-        1.43
+        0.45,
+        0.45,
+        0.46,
+        0.45,
+        0.45,
+        0.45,
+        0.46,
+        0.45
       ],
-      "server_p50_ms": 2618.0,
-      "cpu_percent_mean": 663.5,
-      "cpu_percent_max": 711.4,
-      "rss_mb_total": 2480.2,
-      "rss_mb_per_process": 1240.1,
+      "server_p50_ms": 2131.4,
+      "cpu_percent_mean": 696.7,
+      "cpu_percent_max": 760.6,
+      "rss_mb_total": 4715.1,
+      "rss_mb_per_process": 589.4,
+      "rss_series_mb": [
+        4341.2,
+        4895.8,
+        4617.3,
+        5137.4,
+        4467.8,
+        4598.2,
+        4440.8,
+        4705.0,
+        4377.3,
+        4588.4,
+        4428.8,
+        4598.1,
+        4569.9,
+        4684.3,
+        4262.6,
+        4463.0,
+        4026.9,
+        4397.0,
+        4267.4,
+        4647.2,
+        4733.8,
+        4198.8,
+        4892.4,
+        4776.5,
+        4698.0,
+        4661.4,
+        4878.3,
+        4470.9,
+        4768.5,
+        4322.2,
+        4672.4,
+        4637.8,
+        4935.1,
+        4809.8,
+        4674.3,
+        4801.8,
+        4917.6,
+        4587.5,
+        4721.7,
+        4540.7,
+        4519.2,
+        4851.4,
+        4715.1,
+        4892.9,
+        4779.6,
+        5063.2,
+        4683.7,
+        4987.6,
+        4744.3,
+        4959.4,
+        4905.9,
+        4968.0,
+        4891.8,
+        4926.8,
+        5054.8,
+        4808.1,
+        4785.7,
+        4832.8,
+        4872.9,
+        4888.3,
+        5014.5
+      ],
+      "rss_first_mb": 4341.2,
+      "rss_last_mb": 5014.5,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 0
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_workers": 8,
+      "threads_per_worker": null,
+      "total_n": 240,
+      "concurrency_per_process": 4,
+      "wall_s": 101.21,
+      "aggregate_rps": 2.44,
+      "per_process_rps": [
+        0.3,
+        0.3,
+        0.3,
+        0.31,
+        0.31,
+        0.31,
+        0.3,
+        0.31
+      ],
+      "server_p50_ms": 3101.2,
+      "cpu_percent_mean": 556.7,
+      "cpu_percent_max": 837.7,
+      "rss_mb_total": 4340.3,
+      "rss_mb_per_process": 542.5,
+      "rss_series_mb": [
+        5030.8,
+        4719.0,
+        5019.8,
+        4966.0,
+        4991.4,
+        5071.6,
+        4722.5,
+        4753.1,
+        4860.2,
+        4705.7,
+        4781.0,
+        4163.2,
+        4446.8,
+        4084.5,
+        3957.8,
+        4223.5,
+        3982.0,
+        4129.6,
+        4220.5,
+        4253.6,
+        4334.0,
+        4275.1,
+        4220.3,
+        4316.7,
+        3952.6,
+        3993.9,
+        4140.2,
+        4413.1,
+        4457.7,
+        4514.1,
+        4482.6,
+        3937.5,
+        4130.6,
+        4239.8,
+        4501.0,
+        4346.8,
+        4189.2,
+        4060.8,
+        4390.7,
+        4421.1,
+        4049.0,
+        4137.1,
+        4427.5,
+        4418.3,
+        4584.5,
+        4495.2,
+        4027.2,
+        4295.5,
+        4421.0,
+        4070.1,
+        4348.7,
+        4260.9,
+        3823.5,
+        4313.3,
+        4339.5,
+        4237.3,
+        4538.1,
+        4382.0,
+        4327.7,
+        4386.2,
+        4483.5,
+        4404.1,
+        4619.7,
+        4346.3,
+        3825.5,
+        4244.6,
+        4153.6,
+        4312.9,
+        4117.6,
+        4336.6,
+        4412.2,
+        3984.9,
+        4265.6,
+        4214.6,
+        3933.2,
+        4177.4,
+        4382.1,
+        4390.8,
+        4228.1,
+        4341.1,
+        4429.3,
+        4567.8,
+        4424.9,
+        4514.2,
+        4575.0,
+        4381.7,
+        4724.2,
+        4430.6,
+        4296.7,
+        4069.4
+      ],
+      "rss_first_mb": 5030.8,
+      "rss_last_mb": 4069.4,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
       "repeat": 0
     },
     {
@@ -75,193 +897,1783 @@
       "workers_per_process": 2,
       "total_workers": 8,
       "threads_per_worker": "1",
-      "total_n": 160,
+      "total_n": 120,
       "concurrency_per_process": 8,
-      "wall_s": 43.76,
-      "aggregate_rps": 3.67,
+      "wall_s": 36.15,
+      "aggregate_rps": 3.35,
       "per_process_rps": [
+        0.85,
+        0.83,
+        0.83,
+        0.84
+      ],
+      "server_p50_ms": 2251.3,
+      "cpu_percent_mean": 657.1,
+      "cpu_percent_max": 760.1,
+      "rss_mb_total": 6209.9,
+      "rss_mb_per_process": 1552.5,
+      "rss_series_mb": [
+        5243.2,
+        5294.6,
+        5326.9,
+        5439.4,
+        5479.3,
+        5520.4,
+        5631.8,
+        5659.6,
+        5734.9,
+        5765.8,
+        5861.1,
+        5908.0,
+        5993.5,
+        6049.6,
+        6136.4,
+        6165.0,
+        6254.8,
+        6279.9,
+        6402.5,
+        6447.2,
+        6491.4,
+        6603.1,
+        6642.5,
+        6715.8,
+        6779.5,
+        6884.1,
+        6919.6,
+        7005.4,
+        7086.7,
+        7173.2,
+        7275.8,
+        7338.7
+      ],
+      "rss_first_mb": 5243.2,
+      "rss_last_mb": 7338.7,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 1
+    },
+    {
+      "processes": 4,
+      "workers_per_process": 2,
+      "total_workers": 8,
+      "threads_per_worker": null,
+      "total_n": 120,
+      "concurrency_per_process": 8,
+      "wall_s": 56.74,
+      "aggregate_rps": 2.16,
+      "per_process_rps": [
+        0.53,
+        0.54,
+        0.55,
+        0.54
+      ],
+      "server_p50_ms": 3527.6,
+      "cpu_percent_mean": 466.5,
+      "cpu_percent_max": 594.8,
+      "rss_mb_total": 4659.6,
+      "rss_mb_per_process": 1164.9,
+      "rss_series_mb": [
+        5069.3,
+        5117.1,
+        5151.3,
+        5199.6,
+        4777.6,
+        4788.0,
+        4817.6,
+        4851.1,
+        4783.1,
+        4813.9,
+        4877.9,
+        4851.9,
+        4878.3,
+        4928.1,
+        4818.1,
+        4801.4,
+        4845.5,
+        4556.8,
+        4313.6,
+        4336.1,
+        4339.5,
+        4321.2,
+        4289.7,
+        4351.0,
+        4409.8,
+        4386.4,
+        4419.2,
+        4418.2,
+        4443.8,
+        4473.1,
+        4525.7,
+        4484.7,
+        4418.5,
+        4375.6,
+        4357.4,
+        4433.2,
+        4458.5,
+        4508.1,
+        4554.9,
+        4596.4,
+        4624.8,
+        4659.6,
+        4650.3,
+        4721.8,
+        4765.6,
+        4813.9,
+        4776.3,
+        4838.0,
+        4782.1,
+        4741.8,
+        4766.3
+      ],
+      "rss_first_mb": 5069.3,
+      "rss_last_mb": 4766.3,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 1
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 240,
+      "concurrency_per_process": 4,
+      "wall_s": 69.26,
+      "aggregate_rps": 3.51,
+      "per_process_rps": [
+        0.43,
+        0.44,
+        0.44,
+        0.44,
+        0.44,
+        0.44,
+        0.44,
+        0.44
+      ],
+      "server_p50_ms": 2216.2,
+      "cpu_percent_mean": 697.0,
+      "cpu_percent_max": 771.1,
+      "rss_mb_total": 4722.5,
+      "rss_mb_per_process": 590.3,
+      "rss_series_mb": [
+        4385.8,
+        4836.6,
+        4424.8,
+        4984.7,
+        4691.3,
+        4227.6,
+        4747.2,
+        4497.4,
+        4691.2,
+        4509.2,
+        4824.5,
+        4434.8,
+        4696.4,
+        4760.8,
+        4722.5,
+        4601.5,
+        4403.1,
+        4441.1,
+        4227.8,
+        4704.4,
+        4892.5,
+        4395.8,
+        4810.1,
+        4428.0,
+        4926.5,
+        4427.8,
+        4667.7,
+        4441.5,
+        4846.8,
+        4644.8,
+        4906.1,
+        4622.0,
+        4858.3,
+        4497.0,
+        4666.6,
+        4489.0,
+        4884.6,
+        4887.8,
+        4857.2,
+        4925.3,
+        4850.2,
+        4888.0,
+        4798.7,
+        4524.6,
+        4880.4,
+        4798.8,
+        4662.7,
+        4836.4,
+        4240.6,
+        4720.6,
+        4143.6,
+        4541.3,
+        4813.1,
+        4908.7,
+        4982.6,
+        4956.0,
+        4885.7,
+        4946.3,
+        4752.6,
+        4823.2,
+        4890.1,
+        4998.2,
+        4466.8
+      ],
+      "rss_first_mb": 4385.8,
+      "rss_last_mb": 4466.8,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 1
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_workers": 8,
+      "threads_per_worker": null,
+      "total_n": 240,
+      "concurrency_per_process": 4,
+      "wall_s": 80.95,
+      "aggregate_rps": 2.99,
+      "per_process_rps": [
+        0.37,
+        0.37,
+        0.37,
+        0.38,
+        0.37,
+        0.38,
+        0.38,
+        0.37
+      ],
+      "server_p50_ms": 2621.6,
+      "cpu_percent_mean": 720.3,
+      "cpu_percent_max": 864.5,
+      "rss_mb_total": 4153.0,
+      "rss_mb_per_process": 519.1,
+      "rss_series_mb": [
+        4879.2,
+        4848.5,
+        5228.0,
+        4746.0,
+        4974.2,
+        4800.8,
+        4875.8,
+        4675.5,
+        4590.5,
+        4743.0,
+        4305.7,
+        4400.7,
+        4284.8,
+        4360.9,
+        4382.0,
+        3641.1,
+        3797.0,
+        3654.6,
+        3869.4,
+        4070.9,
+        3693.2,
+        4007.0,
+        3884.1,
+        4031.0,
+        4125.3,
+        3805.5,
+        3875.1,
+        3878.6,
+        4177.6,
+        4227.3,
+        3998.1,
+        4017.8,
+        3793.3,
+        3912.8,
+        4176.4,
+        4284.5,
+        4284.7,
+        4093.0,
+        4060.6,
+        3855.8,
+        4106.2,
+        3881.7,
+        4120.9,
+        4142.0,
+        4144.8,
+        4246.2,
+        3655.6,
+        4020.1,
+        4161.3,
+        4242.9,
+        4210.8,
+        3807.6,
+        4119.5,
+        4343.9,
+        4225.7,
+        4078.9,
+        4196.7,
+        4282.5,
+        4359.8,
+        4223.5,
+        4208.3,
+        3987.2,
+        4332.0,
+        4336.0,
+        4522.7,
+        4493.4,
+        4057.0,
+        4226.0,
+        4267.9,
+        4033.5,
+        3931.0,
+        4138.5,
+        4038.4,
+        3821.6
+      ],
+      "rss_first_mb": 4879.2,
+      "rss_last_mb": 3821.6,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 1
+    },
+    {
+      "processes": 4,
+      "workers_per_process": 2,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 120,
+      "concurrency_per_process": 8,
+      "wall_s": 32.8,
+      "aggregate_rps": 3.69,
+      "per_process_rps": [
+        0.93,
         0.92,
-        0.91,
         0.92,
         0.92
       ],
-      "server_p50_ms": 2115.0,
-      "cpu_percent_mean": 718.3,
-      "cpu_percent_max": 768.9,
-      "rss_mb_total": 2933.0,
-      "rss_mb_per_process": 733.2,
-      "repeat": 0
-    },
-    {
-      "processes": 8,
-      "workers_per_process": 1,
-      "total_workers": 8,
-      "threads_per_worker": "1",
-      "total_n": 320,
-      "concurrency_per_process": 4,
-      "wall_s": 99.82,
-      "aggregate_rps": 3.23,
-      "per_process_rps": [
-        0.4,
-        0.41,
-        0.41,
-        0.4,
-        0.4,
-        0.4,
-        0.41,
-        0.4
+      "server_p50_ms": 2089.0,
+      "cpu_percent_mean": 720.2,
+      "cpu_percent_max": 744.7,
+      "rss_mb_total": 6213.5,
+      "rss_mb_per_process": 1553.4,
+      "rss_series_mb": [
+        5209.2,
+        5271.8,
+        5368.0,
+        5405.2,
+        5511.2,
+        5559.5,
+        5655.9,
+        5754.4,
+        5792.8,
+        5824.0,
+        5908.9,
+        5955.7,
+        6044.9,
+        6112.8,
+        6213.5,
+        6272.7,
+        6407.4,
+        6465.0,
+        6580.2,
+        6628.8,
+        6727.0,
+        6786.3,
+        6899.9,
+        6967.9,
+        7069.5,
+        6925.8,
+        6926.9,
+        6885.8,
+        6955.0
       ],
-      "server_p50_ms": 2399.8,
-      "cpu_percent_mean": 639.5,
-      "cpu_percent_max": 746.4,
-      "rss_mb_total": 4273.0,
-      "rss_mb_per_process": 534.1,
-      "repeat": 0
-    },
-    {
-      "processes": 1,
-      "workers_per_process": 8,
-      "total_workers": 8,
-      "threads_per_worker": "1",
-      "total_n": 40,
-      "concurrency_per_process": 32,
-      "wall_s": 37.47,
-      "aggregate_rps": 1.07,
-      "per_process_rps": [
-        1.07
+      "rss_first_mb": 5209.2,
+      "rss_last_mb": 6955.0,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
       ],
-      "server_p50_ms": 7433.2,
-      "cpu_percent_mean": 397.5,
-      "cpu_percent_max": 425.0,
-      "rss_mb_total": 2584.1,
-      "rss_mb_per_process": 2584.1,
-      "repeat": 1
-    },
-    {
-      "processes": 2,
-      "workers_per_process": 4,
-      "total_workers": 8,
-      "threads_per_worker": "1",
-      "total_n": 80,
-      "concurrency_per_process": 16,
-      "wall_s": 25.47,
-      "aggregate_rps": 3.16,
-      "per_process_rps": [
-        1.59,
-        1.57
-      ],
-      "server_p50_ms": 2401.2,
-      "cpu_percent_mean": 673.1,
-      "cpu_percent_max": 727.1,
-      "rss_mb_total": 4912.4,
-      "rss_mb_per_process": 2456.2,
-      "repeat": 1
+      "repeat": 2
     },
     {
       "processes": 4,
       "workers_per_process": 2,
       "total_workers": 8,
-      "threads_per_worker": "1",
-      "total_n": 160,
+      "threads_per_worker": null,
+      "total_n": 120,
       "concurrency_per_process": 8,
-      "wall_s": 44.32,
-      "aggregate_rps": 3.62,
+      "wall_s": 37.7,
+      "aggregate_rps": 3.21,
       "per_process_rps": [
-        0.91,
-        0.9,
-        0.91,
-        0.9
+        0.8,
+        0.8,
+        0.8,
+        0.81
       ],
-      "server_p50_ms": 2126.7,
-      "cpu_percent_mean": 707.9,
-      "cpu_percent_max": 764.8,
-      "rss_mb_total": 4670.0,
-      "rss_mb_per_process": 1167.5,
-      "repeat": 1
+      "server_p50_ms": 2426.3,
+      "cpu_percent_mean": 783.3,
+      "cpu_percent_max": 845.0,
+      "rss_mb_total": 6616.7,
+      "rss_mb_per_process": 1654.2,
+      "rss_series_mb": [
+        5112.0,
+        5163.8,
+        5253.6,
+        5294.9,
+        5419.3,
+        5506.3,
+        5574.3,
+        5651.5,
+        5754.7,
+        5872.1,
+        5947.3,
+        6063.1,
+        6161.2,
+        6279.2,
+        6393.2,
+        6499.3,
+        6632.5,
+        6720.5,
+        6863.5,
+        6961.0,
+        7077.5,
+        6765.0,
+        6801.3,
+        6770.4,
+        6755.3,
+        6824.1,
+        6703.0,
+        6703.7,
+        6666.3,
+        6601.0,
+        6646.6,
+        6693.6,
+        6679.0,
+        6689.9
+      ],
+      "rss_first_mb": 5112.0,
+      "rss_last_mb": 6689.9,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 2
     },
     {
       "processes": 8,
       "workers_per_process": 1,
       "total_workers": 8,
       "threads_per_worker": "1",
-      "total_n": 320,
+      "total_n": 240,
       "concurrency_per_process": 4,
-      "wall_s": 102.77,
-      "aggregate_rps": 3.15,
+      "wall_s": 71.51,
+      "aggregate_rps": 3.4,
       "per_process_rps": [
-        0.39,
-        0.39,
-        0.4,
-        0.4,
-        0.39,
-        0.4,
-        0.39,
-        0.39
+        0.42,
+        0.43,
+        0.43,
+        0.42,
+        0.43,
+        0.43,
+        0.42,
+        0.42
       ],
-      "server_p50_ms": 2459.6,
-      "cpu_percent_mean": 638.7,
-      "cpu_percent_max": 746.9,
-      "rss_mb_total": 4465.6,
-      "rss_mb_per_process": 558.2,
-      "repeat": 1
+      "server_p50_ms": 2315.8,
+      "cpu_percent_mean": 684.4,
+      "cpu_percent_max": 769.6,
+      "rss_mb_total": 4417.8,
+      "rss_mb_per_process": 552.2,
+      "rss_series_mb": [
+        4323.4,
+        4779.0,
+        4302.0,
+        4919.1,
+        4502.8,
+        4335.4,
+        4654.4,
+        4417.8,
+        4554.9,
+        4443.5,
+        4756.8,
+        4342.2,
+        4745.2,
+        4280.8,
+        4633.3,
+        4462.7,
+        4668.8,
+        4244.3,
+        4635.4,
+        4380.5,
+        5111.2,
+        4589.6,
+        4686.8,
+        4452.2,
+        4563.9,
+        4992.3,
+        4791.3,
+        4671.2,
+        4312.2,
+        4684.5,
+        4203.0,
+        4534.7,
+        4499.5,
+        4868.2,
+        4600.3,
+        4642.2,
+        4718.3,
+        4596.0,
+        4506.2,
+        4499.0,
+        4615.8,
+        3914.7,
+        4239.0,
+        3675.9,
+        4186.4,
+        4072.6,
+        3681.7,
+        4051.6,
+        3978.3,
+        4142.0,
+        3944.0,
+        4426.7,
+        4270.0,
+        3910.7,
+        4095.6,
+        3975.6,
+        4399.3,
+        4409.0,
+        4377.4,
+        4289.4,
+        4323.8,
+        4147.8,
+        3950.2,
+        4379.8,
+        4403.9
+      ],
+      "rss_first_mb": 4323.4,
+      "rss_last_mb": 4403.9,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_workers": 8,
+      "threads_per_worker": null,
+      "total_n": 240,
+      "concurrency_per_process": 4,
+      "wall_s": 75.61,
+      "aggregate_rps": 3.22,
+      "per_process_rps": [
+        0.4,
+        0.4,
+        0.4,
+        0.4,
+        0.41,
+        0.4,
+        0.4,
+        0.41
+      ],
+      "server_p50_ms": 2446.7,
+      "cpu_percent_mean": 758.0,
+      "cpu_percent_max": 872.4,
+      "rss_mb_total": 5138.2,
+      "rss_mb_per_process": 642.3,
+      "rss_series_mb": [
+        5071.4,
+        5087.5,
+        5388.9,
+        5017.1,
+        4909.7,
+        4622.1,
+        4821.1,
+        4894.0,
+        4844.5,
+        4936.3,
+        4938.7,
+        4939.0,
+        4730.4,
+        5086.0,
+        4847.2,
+        4971.1,
+        4809.6,
+        4985.7,
+        4843.9,
+        5017.3,
+        4863.7,
+        5094.5,
+        5236.6,
+        4854.7,
+        5188.1,
+        4889.5,
+        5081.7,
+        5217.3,
+        5156.2,
+        5119.9,
+        5206.5,
+        5171.3,
+        4968.6,
+        5173.7,
+        5051.3,
+        5234.2,
+        5303.3,
+        5194.4,
+        5270.7,
+        5122.5,
+        5349.9,
+        5392.6,
+        5310.6,
+        5115.2,
+        5122.8,
+        5390.6,
+        5126.7,
+        5278.5,
+        5083.8,
+        5176.0,
+        5141.1,
+        5270.2,
+        5305.8,
+        5119.9,
+        5232.5,
+        5255.8,
+        5383.1,
+        5307.4,
+        5340.5,
+        5453.8,
+        5426.7,
+        5357.0,
+        4930.7,
+        5138.2,
+        5323.8,
+        5232.9,
+        5300.9,
+        5435.0,
+        5151.7
+      ],
+      "rss_first_mb": 5071.4,
+      "rss_last_mb": 5151.7,
+      "cache_stats_per_process": [
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        },
+        {
+          "caches": {
+            "query_cache": {
+              "hits": 0,
+              "misses": 0,
+              "size": 0,
+              "hit_rate": 0.0
+            },
+            "subquery_cache": {
+              "hits": 1,
+              "misses": 30,
+              "size": 30,
+              "hit_rate": 0.03225806451612903
+            }
+          },
+          "request_log": {
+            "written": 30,
+            "dropped": 0,
+            "queued": 0
+          },
+          "requests": 30
+        }
+      ],
+      "repeat": 2
     }
   ],
   "summary": [
     {
-      "processes": 1,
-      "workers_per_process": 8,
+      "processes": 4,
+      "workers_per_process": 2,
       "total_threads": 8,
+      "threads_per_worker": "1",
+      "rss_first_mb": 5209.2,
+      "rss_last_mb": 6955.0,
       "aggregate_rps": {
-        "median": 1.075,
-        "min": 1.07,
-        "max": 1.08
+        "median": 3.69,
+        "min": 3.35,
+        "max": 3.83
       },
-      "cpu_percent_mean": 398.1,
-      "rss_mb_total": 2214.2,
-      "rss_mb_per_process": 2214.2,
-      "spread_pct": 0.93
-    },
-    {
-      "processes": 2,
-      "workers_per_process": 4,
-      "total_threads": 8,
-      "aggregate_rps": {
-        "median": 3.02,
-        "min": 2.88,
-        "max": 3.16
-      },
-      "cpu_percent_mean": 668.3,
-      "rss_mb_total": 3696.3,
-      "rss_mb_per_process": 1848.1,
-      "spread_pct": 9.27
+      "cpu_percent_mean": 720.2,
+      "rss_mb_total": 6209.9,
+      "rss_mb_per_process": 1552.5,
+      "spread_pct": 13.01
     },
     {
       "processes": 4,
       "workers_per_process": 2,
       "total_threads": 8,
+      "threads_per_worker": "library default",
+      "rss_first_mb": 5069.3,
+      "rss_last_mb": 4766.3,
       "aggregate_rps": {
-        "median": 3.645,
-        "min": 3.62,
-        "max": 3.67
+        "median": 3.21,
+        "min": 2.16,
+        "max": 3.23
       },
-      "cpu_percent_mean": 713.1,
-      "rss_mb_total": 3801.5,
-      "rss_mb_per_process": 950.4,
-      "spread_pct": 1.37
+      "cpu_percent_mean": 775.4,
+      "rss_mb_total": 4659.6,
+      "rss_mb_per_process": 1164.9,
+      "spread_pct": 33.33
     },
     {
       "processes": 8,
       "workers_per_process": 1,
       "total_threads": 8,
+      "threads_per_worker": "1",
+      "rss_first_mb": 4341.2,
+      "rss_last_mb": 4466.8,
       "aggregate_rps": {
-        "median": 3.19,
-        "min": 3.15,
-        "max": 3.23
+        "median": 3.51,
+        "min": 3.4,
+        "max": 3.62
       },
-      "cpu_percent_mean": 639.1,
-      "rss_mb_total": 4369.3,
-      "rss_mb_per_process": 546.2,
-      "spread_pct": 2.51
+      "cpu_percent_mean": 696.7,
+      "rss_mb_total": 4715.1,
+      "rss_mb_per_process": 589.4,
+      "spread_pct": 6.27
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_threads": 8,
+      "threads_per_worker": "library default",
+      "rss_first_mb": 5030.8,
+      "rss_last_mb": 4069.4,
+      "aggregate_rps": {
+        "median": 2.99,
+        "min": 2.44,
+        "max": 3.22
+      },
+      "cpu_percent_mean": 720.3,
+      "rss_mb_total": 4340.3,
+      "rss_mb_per_process": 542.5,
+      "spread_pct": 26.09
     }
   ],
   "verdict": {
@@ -270,21 +2682,12 @@
     "p_cores_declared": 8,
     "process_scaling_at_fixed_workers": {
       "1W": {},
-      "2W": {},
-      "4W": {},
-      "8W": {
-        "1proc": {
-          "rps": 1.075,
-          "speedup": 1.0,
-          "efficiency": 1.0,
-          "total_threads": 8
-        }
-      }
+      "2W": {}
     },
     "best": "4 proc x 2W",
-    "best_rps": 3.645,
+    "best_rps": 3.69,
     "best_total_threads": 8,
-    "peak_cpu_percent_of_available": "713.1 of 1200",
-    "rss_mb_per_process": 950.4
+    "peak_cpu_percent_of_available": "720.2 of 1200",
+    "rss_mb_per_process": 1552.5
   }
 }

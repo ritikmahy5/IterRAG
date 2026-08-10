@@ -258,7 +258,22 @@ async def healthz():
 
 @app.get("/metrics")
 async def metrics():
-    return app.state.metrics.snapshot()
+    snap = app.state.metrics.snapshot()
+    # Cache fill is a memory story, not just a hit-rate story: the sub-query
+    # cache holds retrieved document text and is bounded by entry count
+    # (SERVE_CACHE_SIZE), not by bytes. Exposing size lets a capacity probe tell
+    # model footprint apart from accumulated cache, which RSS alone cannot.
+    svc = _state().service
+    caches = {}
+    for name in ("query_cache", "subquery_cache"):
+        c = getattr(svc, name, None)
+        if c is not None and hasattr(c, "stats"):
+            caches[name] = c.stats()
+    if caches:
+        snap["caches"] = caches
+    snap["request_log"] = (svc.request_log.stats()
+                           if svc is not None and hasattr(svc, "request_log") else None)
+    return snap
 
 
 @app.get("/questions")
