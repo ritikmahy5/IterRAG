@@ -232,8 +232,59 @@ and an operational cost worth naming.
 | `make concurrency-sweep` | server p50 vs worker cap at fixed client concurrency |
 | `make docker-build` | build the image and print its size |
 | `make kind-up` / `kind-deploy` | local cluster + `kubectl apply -k` |
+| `make cache-sharing` | second-process hit rate, local vs shared |
+| `make chaos-redis` | kill redis mid-load: zero failures, breaker opens/recovers |
 | `make rolling-restart` | zero-5xx acceptance under load |
 | `make test` / `lint` / `typecheck` / `workflow-lint` | the gates CI runs |
+
+## Shared cache: measured, not assumed
+
+`SERVE_CACHE_BACKEND=memory|redis` (default `memory`, so nothing new is needed
+locally or in CI). With `redis`, an in-process L1 sits in front of a shared L2;
+keys are `iterrag:v1:{namespace}:{sha256}` so a schema bump orphans stale entries
+rather than serving values that a prompt change made *wrong* rather than merely
+old. Values are JSON, never pickle — a cache reachable over the network must not
+be a deserialisation gadget.
+
+**Does sharing buy anything?** A second process answers the same questions the
+first already computed (`results/serving/cache_sharing.json`):
+
+| backend | second process hit rate | p50 |
+|---|---|---|
+| memory | **0.0** | 1178 ms |
+| redis | **1.0** | **1.5 ms** |
+
+**785x on p50 for the second process.** This matters more than it first appeared:
+the capacity work showed this service scales by *processes*, so N processes on one
+host means N independently cold caches — not just N replicas. Every process added
+for throughput would otherwise start cold.
+
+Note the corollary, visible in the chaos run: **`l2_hit_rate` is 0.00 for a
+single process even with Redis healthy.** That is correct, not a bug — one
+process's L1 already covers its own working set, so the shared tier is only ever
+written. Its entire value is cross-process.
+
+**A Redis outage must never fail a request.** Killing Redis mid-load
+(`results/serving/chaos_redis.json`, `make chaos-redis`):
+
+| | |
+|---|---|
+| requests | 3308 |
+| **200 OK** | **3308** |
+| 5xx / connection errors | **0** |
+| throughput during outage | 94% of baseline |
+| circuit opened during outage | yes (7 trips) |
+| circuit closed after recovery | yes |
+
+Every L2 call is wrapped and sits behind a circuit breaker. The breaker is not
+decoration: without it every request pays a connection timeout during an outage,
+which turns a cache miss into *added* latency on the hot path — strictly worse
+than having no cache at all. With it, the service degrades to exactly its
+no-Redis behaviour.
+
+If Redis is configured but unreachable at startup, the service logs and falls
+back to local caching rather than refusing to boot. A cache is an optimisation;
+failing to start over one would turn a degraded dependency into an outage.
 
 ### Deferred, by decision
 
@@ -246,10 +297,10 @@ stable when it lands. The gate would be **per-process**: capacity, queue and
 estimator are all per-process, and cross-process coordination would add a
 distributed-systems problem to solve one that does not exist.
 
-**Shared cache across replicas** matters more than it first appeared — N
-processes means N cold caches on a single host, not just across replicas. Also
-open: `TTLCache` is bounded by entry count, not bytes, which is an OOM path on a
-long-running pod.
+**Still open on caching:** `TTLCache` is bounded by entry count, not bytes,
+which is an OOM path on a long-running pod — 2048 entries of retrieved document
+text against ~1.1 GB of container headroom. The shared L2 does not fix this; it
+adds a second place the same unbounded values live.
 
 ## Batched generation — microbenchmark (GPU, offline)
 

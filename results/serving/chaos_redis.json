@@ -1,0 +1,202 @@
+{
+  "utc": "2026-08-10T07:57:08Z",
+  "scenario": "redis killed mid-load, restarted",
+  "host": "http://127.0.0.1:8000",
+  "concurrency": 4,
+  "totals": {
+    "ok": 3308
+  },
+  "total_requests": 3308,
+  "fault_count": 0,
+  "timeline": [
+    {
+      "phase": "baseline",
+      "at_s": 15.0,
+      "counts": {
+        "ok": 56
+      }
+    },
+    {
+      "phase": "outage",
+      "at_s": 15.0,
+      "counts": {
+        "ok": 88
+      },
+      "breaker_open": true
+    },
+    {
+      "phase": "recovery",
+      "at_s": 40.2,
+      "counts": {
+        "ok": 3160
+      },
+      "breaker_closed": true
+    }
+  ],
+  "cache_stats": {
+    "before": {
+      "query_cache": {
+        "l1": {
+          "hits": 28,
+          "misses": 30,
+          "size": 14,
+          "hit_rate": 0.4827586206896552
+        },
+        "l2": {
+          "hits": 0,
+          "misses": 30,
+          "hit_rate": 0.0,
+          "errors": 0,
+          "skipped_circuit_open": 0,
+          "breaker": {
+            "open": false,
+            "consecutive_failures": 0,
+            "trips": 0
+          }
+        },
+        "l1_hit_rate": 0.4827586206896552,
+        "l2_hit_rate": 0.0,
+        "hits": 28,
+        "misses": 30,
+        "size": 14
+      },
+      "subquery_cache": {
+        "l1": {
+          "hits": 0,
+          "misses": 29,
+          "size": 15,
+          "hit_rate": 0.0
+        },
+        "l2": {
+          "hits": 0,
+          "misses": 29,
+          "hit_rate": 0.0,
+          "errors": 0,
+          "skipped_circuit_open": 0,
+          "breaker": {
+            "open": false,
+            "consecutive_failures": 0,
+            "trips": 0
+          }
+        },
+        "l1_hit_rate": 0.0,
+        "l2_hit_rate": 0.0,
+        "hits": 0,
+        "misses": 29,
+        "size": 15
+      }
+    },
+    "during_outage": {
+      "query_cache": {
+        "l1": {
+          "hits": 72,
+          "misses": 74,
+          "size": 36,
+          "hit_rate": 0.4931506849315068
+        },
+        "l2": {
+          "hits": 0,
+          "misses": 74,
+          "hit_rate": 0.0,
+          "errors": 11,
+          "skipped_circuit_open": 77,
+          "breaker": {
+            "open": true,
+            "consecutive_failures": 11,
+            "trips": 7
+          }
+        },
+        "l1_hit_rate": 0.4931506849315068,
+        "l2_hit_rate": 0.0,
+        "hits": 72,
+        "misses": 74,
+        "size": 36
+      },
+      "subquery_cache": {
+        "l1": {
+          "hits": 10,
+          "misses": 63,
+          "size": 37,
+          "hit_rate": 0.136986301369863
+        },
+        "l2": {
+          "hits": 0,
+          "misses": 63,
+          "hit_rate": 0.0,
+          "errors": 10,
+          "skipped_circuit_open": 58,
+          "breaker": {
+            "open": true,
+            "consecutive_failures": 10,
+            "trips": 6
+          }
+        },
+        "l1_hit_rate": 0.136986301369863,
+        "l2_hit_rate": 0.0,
+        "hits": 10,
+        "misses": 63,
+        "size": 37
+      }
+    },
+    "after_recovery": {
+      "query_cache": {
+        "l1": {
+          "hits": 3218,
+          "misses": 88,
+          "size": 40,
+          "hit_rate": 0.9733817301875378
+        },
+        "l2": {
+          "hits": 2,
+          "misses": 86,
+          "hit_rate": 0.022727272727272728,
+          "errors": 11,
+          "skipped_circuit_open": 101,
+          "breaker": {
+            "open": false,
+            "consecutive_failures": 0,
+            "trips": 7
+          }
+        },
+        "l1_hit_rate": 0.9733817301875378,
+        "l2_hit_rate": 0.022727272727272728,
+        "hits": 3220,
+        "misses": 86,
+        "size": 40
+      },
+      "subquery_cache": {
+        "l1": {
+          "hits": 12,
+          "misses": 75,
+          "size": 41,
+          "hit_rate": 0.13793103448275862
+        },
+        "l2": {
+          "hits": 5,
+          "misses": 70,
+          "hit_rate": 0.06666666666666667,
+          "errors": 10,
+          "skipped_circuit_open": 72,
+          "breaker": {
+            "open": false,
+            "consecutive_failures": 0,
+            "trips": 6
+          }
+        },
+        "l1_hit_rate": 0.13793103448275862,
+        "l2_hit_rate": 0.06666666666666667,
+        "hits": 17,
+        "misses": 70,
+        "size": 41
+      }
+    }
+  },
+  "checks": {
+    "zero_failed_requests": true,
+    "circuit_opened_during_outage": true,
+    "circuit_closed_after_recovery": true,
+    "served_traffic_throughout": true
+  },
+  "passed": true,
+  "slow_requests_over_2s": []
+}

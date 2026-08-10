@@ -12,8 +12,9 @@ import time
 from typing import Any
 
 from src.evaluation.metrics import normalize_text
-from src.serving.cache import CachingRetriever, TTLCache
+from src.serving.cache import CachingRetriever
 from src.serving.obs import request_id_var
+from src.serving.rediscache import build_cache
 from src.serving.reqlog import RequestLogWriter
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,9 @@ class ServiceConfig:
         self.max_tokens = int(_env("SERVE_MAX_TOKENS", "64"))
         self.fusion = _env("SERVE_FUSION", "rrf")
         self.cache_ttl_s = float(_env("SERVE_CACHE_TTL", "300"))
+        # memory|redis. Default memory so nothing new is needed locally or in CI.
+        self.cache_backend = _env("SERVE_CACHE_BACKEND", "memory")
+        self.redis_url = _env("SERVE_REDIS_URL", "redis://localhost:6379/0")
         self.cache_size = int(_env("SERVE_CACHE_SIZE", "2048"))
         self.warmup = _env("SERVE_WARMUP", "1") == "1"
         # Micro-batching of the synthesis call (batched-vs-bounded comparison).
@@ -95,7 +99,10 @@ class Service:
             generator=gen_override,
         )
         # Sub-query retrieval cache wraps the retriever transparently.
-        self.subquery_cache = TTLCache(max_size=c.cache_size, ttl_s=c.cache_ttl_s)
+        # build_cache returns a plain TTLCache by default and a two-tier
+        # L1+Redis cache when SERVE_CACHE_BACKEND=redis — same get/put/stats
+        # surface either way, so nothing downstream changes.
+        self.subquery_cache = build_cache("subquery", c.cache_size, c.cache_ttl_s)
         retriever = CachingRetriever(components["retriever"], self.subquery_cache)
 
         # Optionally micro-batch the synthesis generate() across concurrent requests.
@@ -115,7 +122,7 @@ class Service:
             generator=generator,
             max_plan_steps=5, max_context_chars=c.max_context_chars,
         )
-        self.query_cache = TTLCache(max_size=c.cache_size, ttl_s=c.cache_ttl_s)
+        self.query_cache = build_cache("query", c.cache_size, c.cache_ttl_s)
         # One writer thread owns the file handle; request threads only enqueue.
         # Previously every request opened, wrote and closed the same path from
         # whichever worker thread served it, with no lock.

@@ -4,9 +4,6 @@
 #   open http://localhost:3000        (admin/admin, dashboard auto-provisioned)
 #   make loadtest HOST=http://localhost:8000
 #
-# Deliberately no redis: the shared-cache work is not done, and a service that
-# appears in the topology but is not wired to anything is worse than absent.
-
 services:
   app:
     build: .
@@ -23,6 +20,12 @@ services:
       MKL_NUM_THREADS: "2"
       SERVE_LOG_LEVEL: INFO
       SERVE_DRAIN_TIMEOUT_S: "30"
+      # Shared L2 cache. The app degrades to L1-only if redis is unreachable —
+      # it does not fail requests and does not refuse to start.
+      SERVE_CACHE_BACKEND: redis
+      SERVE_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/livez"]
       interval: 10s
@@ -31,6 +34,19 @@ services:
       # marked unhealthy before it has had a chance to become ready.
       start_period: 180s
       retries: 3
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    # No persistence: this is a cache. Losing it costs a cold start, not data.
+    command: ["redis-server", "--save", "", "--appendonly", "no",
+              "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   prometheus:
     image: prom/prometheus:v3.1.0

@@ -38,6 +38,9 @@ serve = [
     "numpy>=1.24.0",
     "scikit-learn>=1.3.0",
     "prometheus-client>=0.20.0",
+    # Optional at runtime: SERVE_CACHE_BACKEND defaults to memory, and an
+    # unreachable redis degrades to L1-only rather than failing to start.
+    "redis>=5.0.0",
 ]
 
 # Offline experiments: training, indexing, evaluation, plotting.

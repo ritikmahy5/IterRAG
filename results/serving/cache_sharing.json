@@ -1,0 +1,142 @@
+{
+  "experiment": "second-process cache hit rate, local vs shared",
+  "run_meta": {
+    "utc": "2026-08-10T08:00:19Z",
+    "git_sha": "bc00f7d",
+    "git_dirty": true,
+    "note": "cache sharing probe",
+    "env": {
+      "SERVE_MAX_CONCURRENCY": null,
+      "SERVE_GENERATOR": null,
+      "SERVE_LOG_LEVEL": null,
+      "SERVE_TIMEOUT_S": null,
+      "SERVE_THREADS_PER_WORKER": null,
+      "OMP_NUM_THREADS": null
+    },
+    "host": {
+      "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+      "cpu": "Apple M4 Pro",
+      "logical_cpus": 12
+    },
+    "python": "3.13.9",
+    "versions": {
+      "torch": "2.10.0",
+      "faiss": "1.14.2",
+      "transformers": "5.10.2"
+    }
+  },
+  "corpus_questions": 20,
+  "arms": {
+    "memory": {
+      "backend": "memory",
+      "process_a_populating": {
+        "n": 20,
+        "cache_hits": 0,
+        "hit_rate": 0.0,
+        "p50_ms": 1213.2,
+        "mean_ms": 1215.4
+      },
+      "process_b_second_process": {
+        "n": 20,
+        "cache_hits": 0,
+        "hit_rate": 0.0,
+        "p50_ms": 1178.0,
+        "mean_ms": 1164.5
+      },
+      "process_b_cache_stats": {
+        "query_cache": {
+          "hits": 0,
+          "misses": 20,
+          "size": 20,
+          "hit_rate": 0.0
+        },
+        "subquery_cache": {
+          "hits": 1,
+          "misses": 20,
+          "size": 20,
+          "hit_rate": 0.047619047619047616
+        }
+      }
+    },
+    "redis": {
+      "backend": "redis",
+      "process_a_populating": {
+        "n": 20,
+        "cache_hits": 0,
+        "hit_rate": 0.0,
+        "p50_ms": 1187.2,
+        "mean_ms": 1188.4
+      },
+      "process_b_second_process": {
+        "n": 20,
+        "cache_hits": 20,
+        "hit_rate": 1.0,
+        "p50_ms": 1.5,
+        "mean_ms": 1.7
+      },
+      "process_b_cache_stats": {
+        "query_cache": {
+          "l1": {
+            "hits": 0,
+            "misses": 20,
+            "size": 20,
+            "hit_rate": 0.0
+          },
+          "l2": {
+            "hits": 20,
+            "misses": 0,
+            "hit_rate": 1.0,
+            "errors": 0,
+            "skipped_circuit_open": 0,
+            "breaker": {
+              "open": false,
+              "consecutive_failures": 0,
+              "trips": 0
+            }
+          },
+          "l1_hit_rate": 0.0,
+          "l2_hit_rate": 1.0,
+          "hits": 20,
+          "misses": 0,
+          "size": 20
+        },
+        "subquery_cache": {
+          "l1": {
+            "hits": 0,
+            "misses": 1,
+            "size": 1,
+            "hit_rate": 0.0
+          },
+          "l2": {
+            "hits": 1,
+            "misses": 0,
+            "hit_rate": 1.0,
+            "errors": 0,
+            "skipped_circuit_open": 0,
+            "breaker": {
+              "open": false,
+              "consecutive_failures": 0,
+              "trips": 0
+            }
+          },
+          "l1_hit_rate": 0.0,
+          "l2_hit_rate": 1.0,
+          "hits": 1,
+          "misses": 0,
+          "size": 1
+        }
+      }
+    }
+  },
+  "verdict": {
+    "question": "does a second process inherit the first's cache?",
+    "memory_backend_hit_rate": 0.0,
+    "redis_backend_hit_rate": 1.0,
+    "hit_rate_gain": 1.0,
+    "latency_p50_ms": {
+      "memory": 1178.0,
+      "redis": 1.5
+    },
+    "speedup_p50": 785.33
+  }
+}
