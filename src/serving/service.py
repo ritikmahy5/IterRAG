@@ -139,10 +139,17 @@ class Service:
         self.ready = True
         logger.info("Service ready.")
 
-    def answer(self, question: str, use_cache: bool = True) -> dict[str, Any]:
+    def answer(self, question: str, use_cache: bool = True,
+               deadline: float | None = None) -> dict[str, Any]:
         """Single-query path with exact-match query cache. Returns
         {answer, sources, latency_ms, cache_hit}. `use_cache=False` forces compute
-        (used by the load test's cold-cache measurement)."""
+        (used by the load test's cold-cache measurement).
+
+        `deadline` is a time.monotonic() timestamp passed down to the pipeline,
+        which abandons at the next stage boundary once it passes. Without it a
+        timed-out request runs to completion in its worker thread while the
+        semaphore has already released its slot — admission granted against
+        capacity that no longer exists."""
         t0 = time.perf_counter()
         key = normalize_text(question)
         cached = self.query_cache.get(key) if use_cache else None
@@ -157,7 +164,7 @@ class Service:
             self._log(question, resp)
             return resp
 
-        out = self.pipeline.answer_one(question)
+        out = self.pipeline.answer_one(question, deadline=deadline)
         resp = {
             "answer": out["answer"],
             "sources": out["sources"],

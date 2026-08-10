@@ -36,7 +36,7 @@ class _FakeService:
         self.raises = raises
         self.calls = 0
 
-    def answer(self, question, use_cache=True):
+    def answer(self, question, use_cache=True, deadline=None):
         self.calls += 1
         if self.answer_delay_s:
             time.sleep(self.answer_delay_s)

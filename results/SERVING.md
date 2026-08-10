@@ -220,6 +220,25 @@ The rolling-restart p99 is 70s and is reported rather than buried: six requests
 and were held for its duration rather than dropped. That is the drain working,
 and an operational cost worth naming.
 
+### Continuous integration
+
+Four jobs: `lint` (ruff over `src/ tests/ scripts/`, mypy over `src/serving/`),
+`test` (coverage gated at 85%, currently 92%), `docker` (build, per-architecture
+image-size budget, and a `--network none` start proving `HF_HUB_OFFLINE=1` is a
+real readiness contract), and `integration` (endpoints, error taxonomy, two-tier
+cache assertion, perf gate).
+
+The size budget is per-architecture because a single number does not transfer:
+the same Dockerfile and the same pin build to 562 MB on arm64 and 1744 MB on
+amd64, since the amd64 CPU torch wheel bundles MKL and x86 kernels. The gate's
+real job is catching a CUDA regression, which would be ~3143 MB.
+
+One CI failure was an infrastructure flake — Docker Hub timing out while
+resolving the `# syntax=docker/dockerfile:1` frontend image. Rather than re-run
+past it, the directive was removed: nothing here uses syntax-v1-only features, so
+it was a network dependency on every build for no benefit. Eliminating the cause
+beats a green badge.
+
 ### Make targets
 
 | target | what it does |
@@ -308,29 +327,71 @@ its thread keeps running the uncancellable pipeline call, so admission is grante
 against capacity that no longer exists. The `iterrag_orphaned_workers` gauge
 exists to make exactly this visible.
 
-**Burst at 10× concurrency** — no shedding, because admission control is deferred:
+**Burst at 10× concurrency, before and after bounding the orphan leak.**
 
-| phase | rps | p50 | p99 | faults |
-|---|---|---|---|---|
-| baseline (C=2) | 2.32 | 844 ms | 976 ms | 0 |
-| burst (C=20) | 1.46 | 10321 ms | **32204 ms** | 0 |
-| after | 2.28 | 835 ms | 1002 ms | 0 |
+The first run showed p99 rising 33× and throughput *falling* under overload. The
+obvious remedy was admission control — but the cheaper hypothesis was that the
+**orphan cascade** was doing the damage: a timed-out request releases the
+semaphore while its worker thread runs on, so admission is granted against
+capacity that no longer exists. `answer_one` now takes an optional `deadline` and
+abandons at the next pipeline stage boundary (planning → retrieval → reasoning →
+synthesis), which bounds the leak to one stage instead of a whole request. The
+parameter defaults to `None`, so the offline path is bit-identical and the
+parity test is untouched.
 
-Recovery to baseline: **2.7 s**. Nothing fails, and it recovers cleanly — but p99
-rises 33× and throughput *falls* under overload. That gap is precisely what
-admission control would close, and stating it is more useful than a shedding
-result this build cannot produce.
+| burst window (C=20) | before | after (2 runs) |
+|---|---|---|
+| throughput | 1.46 rps | **1.94 – 2.02** (+33–38%) |
+| p99 | 32204 ms | **11221 – 11379** (−65%) |
+| p50 | 10321 ms | 10074 – 10504 (unchanged) |
+| recovery to baseline | 2.7 s | 2.6 – 2.8 s (unchanged) |
+
+Baseline and post-burst phases are unchanged (2.32 → 2.31 rps, 976 → 986 ms p99),
+so this costs nothing in normal operation. Within-arm spread across the two after
+runs is 1–4%, against an effect of 65% on p99 — comfortably real.
+
+**What this settles, and what it does not.** The extreme tail was the orphan
+cascade, and it was fixable cheaply. What remains is p50 ≈ 10.3s under 10×
+overload, **unchanged**, and that is not pathology — it is Little's law. Twenty
+concurrent requests against ~2 rps of capacity *is* a ten-second wait. No amount
+of leak-fixing changes it; only refusing work does.
+
+So the case for admission control is now narrower and better founded than the
+33× figure suggested: not "the service degrades catastrophically", but "under
+sustained overload the median client waits ten seconds for an answer it would
+rather have been refused in ten milliseconds". That is a real argument for
+shedding, and a much smaller one.
+
+**Known limitation, and it is visible in the other scenario.** The deadline can
+only fire *at* a boundary, so the leak is bounded by the longest single stage —
+not eliminated. The hung-generator scenario is exactly that pathological case: a
+single 30s `generate()` call has no internal boundary, so `orphaned_workers`
+still reads 2 and a follow-up request still waits a full deadline for a worker.
+Bounding a leak to one stage only helps when a request spans several.
 
 ### Deferred, by decision
 
 **Admission control** (bounded queue, arrival deadline, Little's-law predicted
-wait over an EWMA of measured completion rate) is designed and not built. The
-GIL finding demoted it: "we are out of capacity" now has a cheaper answer than
-shedding — add a process. It remains the right mechanism for *overload
-behaviour*, and `iterrag_shed_total` is already declared so the series name stays
-stable when it lands. The gate would be **per-process**: capacity, queue and
-estimator are all per-process, and cross-process coordination would add a
-distributed-systems problem to solve one that does not exist.
+wait over an EWMA of measured completion rate) is designed and not built — and
+the case for it is now measured rather than asserted.
+
+Two findings narrowed it. The GIL result meant "we are out of capacity" has a
+cheaper answer than shedding: add a process. And the stage-deadline result above
+showed the catastrophic part of the overload profile — a 33× p99 blowup — was an
+orphan-cascade bug, not queueing, and cost one afternoon to fix.
+
+What is left is the honest case: under 10× overload the **median** client waits
+~10s, which is Little's law working exactly as it should, and no leak-fixing
+touches it. Shedding would convert that ten-second wait into a ten-millisecond
+refusal the client can act on. That is worth building, and it is a much smaller
+claim than the original numbers implied.
+
+`iterrag_shed_total` is already declared so the series name stays stable when it
+lands. The gate would be **per-process**: capacity, queue and estimator are all
+per-process, and cross-process coordination would add a distributed-systems
+problem to solve one that does not exist. The harness needs open-loop arrivals
+first — the current load generator is closed-loop, so it throttles itself and
+cannot produce the overload the mechanism exists to handle.
 
 **Still open on caching:** `TTLCache` is bounded by entry count, not bytes,
 which is an OOM path on a long-running pod — 2048 entries of retrieved document

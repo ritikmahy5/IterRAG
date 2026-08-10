@@ -22,7 +22,8 @@ class SlowFakeService:
     ready = True
     sample_questions = ["q0", "q1"]
 
-    def answer(self, question: str, use_cache: bool = True) -> dict[str, Any]:
+    def answer(self, question: str, use_cache: bool = True,
+               deadline: float | None = None) -> dict[str, Any]:
         time.sleep(SLEEP_S)
         return {
             "answer": f"done:{question}",
