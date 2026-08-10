@@ -59,6 +59,10 @@ class ServiceConfig:
         self.redis_url = _env("SERVE_REDIS_URL", "redis://localhost:6379/0")
         self.cache_size = int(_env("SERVE_CACHE_SIZE", "2048"))
         self.warmup = _env("SERVE_WARMUP", "1") == "1"
+        # Injectable generator latency. Exists so a chaos test can simulate a
+        # hung backend without a separate app module — set it far above
+        # SERVE_TIMEOUT_S to exercise the execution-deadline path.
+        self.mock_latency_s = float(_env("SERVE_MOCK_LATENCY_S", "0.01"))
         # Micro-batching of the synthesis call (batched-vs-bounded comparison).
         self.batch = _env("SERVE_BATCH", "0") == "1"
         self.batch_max = int(_env("SERVE_BATCH_MAX", "8"))
@@ -91,7 +95,7 @@ class Service:
         # Questions available to the load test / warmup, decoupled from serving.
         self.sample_questions = [dataset[i]["question"] for i in range(len(dataset))]
 
-        gen_override = MockGenerator() if c.generator == "mock" else None
+        gen_override = MockGenerator(c.mock_latency_s) if c.generator == "mock" else None
         components = build_iterrag_components(
             dataset,
             generator_model=c.generator, planner_path=c.planner,

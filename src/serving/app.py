@@ -28,6 +28,7 @@ balancer stops sending new work) while in-flight requests are given up to
 """
 import asyncio
 import concurrent.futures
+import contextvars
 import logging
 import os
 import signal
@@ -321,7 +322,6 @@ async def query(req: QueryRequest):
             "service is draining" if st.draining else f"service is {st.status()}"
         )
 
-    loop = asyncio.get_running_loop()
     # Counted here, before the acquire, because this is the queue: the window
     # between arriving and getting an execution slot. Under saturation it is
     # where nearly all client-visible latency lives (measured: ~53s of a 61s gap
@@ -334,9 +334,23 @@ async def query(req: QueryRequest):
     try:                                 # backpressure: cap in-flight requests
         st.inflight += 1
         try:
-            fut = loop.run_in_executor(
-                app.state.executor, st.service.answer, req.question, not req.no_cache
+            # Submitted to the executor directly rather than via
+            # loop.run_in_executor, for two reasons that both turned out to be
+            # real bugs when measured:
+            #
+            # 1. run_in_executor does NOT copy the context, so `request_id_var`
+            #    read as "-" inside the worker and every request-log record was
+            #    unjoinable to its access log line. ctx.run fixes that.
+            # 2. wait_for cancels the *asyncio wrapper* on timeout, which fires
+            #    its done-callbacks immediately even though the thread runs on.
+            #    Tracking orphans off that future reported zero while the pool
+            #    was in fact fully occupied. The concurrent.futures.Future below
+            #    completes only when the thread actually finishes.
+            ctx = contextvars.copy_context()
+            cfut = app.state.executor.submit(
+                ctx.run, st.service.answer, req.question, not req.no_cache
             )
+            fut = asyncio.wrap_future(cfut)
             try:
                 resp = await asyncio.wait_for(fut, timeout=TIMEOUT_S)
             except asyncio.CancelledError:
@@ -406,7 +420,10 @@ async def query(req: QueryRequest):
                 def _orphan_finished(_fut: Any, _st: LifecycleState = st) -> None:
                     _st.orphaned -= 1
 
-                fut.add_done_callback(_orphan_finished)
+                # On the concurrent future, not the asyncio wrapper: the wrapper
+                # is already cancelled, so its callbacks would fire now and the
+                # gauge would read zero while the thread still holds a slot.
+                cfut.add_done_callback(_orphan_finished)
                 return JSONResponse(
                     status_code=503,
                     headers={"Retry-After": "1"},
