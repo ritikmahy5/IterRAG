@@ -5,8 +5,11 @@ Three pieces:
 - `request_id_var` / `cache_hit_var`: context variables carrying per-request
   facts. Context variables (not thread locals) because the request lifecycle is
   async — a coroutine can move between event-loop iterations, and `contextvars`
-  is the only thing that follows it correctly. They also propagate into
-  `run_in_executor` calls, so the worker thread inherits the request id.
+  is the only thing that follows it correctly. Note that they do NOT cross into
+  a worker thread by themselves: `loop.run_in_executor` does not copy the
+  context, so `app.py` submits to the executor through `contextvars.copy_context
+  ().run` explicitly. Without that the request log recorded `request_id: "-"`
+  and could not be joined to its access-log line — measured, not theorised.
 - `JsonLogFormatter`: every log line becomes one JSON object, so logs are
   greppable by request id and ingestible without a regex parser.
 - `RequestContextMiddleware`: assigns or propagates `X-Request-ID`, times the

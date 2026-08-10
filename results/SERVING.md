@@ -233,6 +233,7 @@ and an operational cost worth naming.
 | `make docker-build` | build the image and print its size |
 | `make kind-up` / `kind-deploy` | local cluster + `kubectl apply -k` |
 | `make cache-sharing` | second-process hit rate, local vs shared |
+| `make chaos` | hung generator + 10x burst recovery |
 | `make chaos-redis` | kill redis mid-load: zero failures, breaker opens/recovers |
 | `make rolling-restart` | zero-5xx acceptance under load |
 | `make test` / `lint` / `typecheck` / `workflow-lint` | the gates CI runs |
@@ -285,6 +286,40 @@ no-Redis behaviour.
 If Redis is configured but unreachable at startup, the service logs and falls
 back to local caching rather than refusing to boot. A cache is an optimisation;
 failing to start over one would turn a degraded dependency into an outage.
+
+## Resilience
+
+`make chaos` (`results/serving/chaos.json`) and `make chaos-redis`.
+
+**Hung generator** — 30s of injected latency against a 5s deadline:
+
+| check | result |
+|---|---|
+| deadline fires near the timeout | 5.01 s |
+| client gets an actionable status | 503 + `Retry-After` |
+| orphaned workers tracked | 2 |
+| liveness unaffected | `/livez` 200 |
+| service not deadlocked | follow-up answered |
+
+The interesting part is the follow-up: it returned **503 after 5003 ms**, having
+acquired a semaphore slot but never a worker thread. That is the orphan cascade,
+observed rather than argued — a timed-out request releases the semaphore while
+its thread keeps running the uncancellable pipeline call, so admission is granted
+against capacity that no longer exists. The `iterrag_orphaned_workers` gauge
+exists to make exactly this visible.
+
+**Burst at 10× concurrency** — no shedding, because admission control is deferred:
+
+| phase | rps | p50 | p99 | faults |
+|---|---|---|---|---|
+| baseline (C=2) | 2.32 | 844 ms | 976 ms | 0 |
+| burst (C=20) | 1.46 | 10321 ms | **32204 ms** | 0 |
+| after | 2.28 | 835 ms | 1002 ms | 0 |
+
+Recovery to baseline: **2.7 s**. Nothing fails, and it recovers cleanly — but p99
+rises 33× and throughput *falls* under overload. That gap is precisely what
+admission control would close, and stating it is more useful than a shedding
+result this build cannot produce.
 
 ### Deferred, by decision
 
