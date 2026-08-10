@@ -1,0 +1,30 @@
+{
+  "utc": "2026-08-10T03:00:22Z",
+  "source": "/proc/1/smaps_rollup inside the container",
+  "state": "ready (warmup complete), before serving load",
+  "config": {
+    "SERVE_MAX_CONCURRENCY": 2,
+    "SERVE_THREADS_PER_WORKER": 2,
+    "SERVE_GENERATOR": "mock",
+    "corpus": "60-example fixture"
+  },
+  "kb": {
+    "Rss": 953764,
+    "Pss": 952677,
+    "Pss_Dirty": 486108,
+    "Pss_Anon": 486104,
+    "Pss_File": 466569,
+    "Shared_Clean": 1524,
+    "Shared_Dirty": 0,
+    "Private_Clean": 466132,
+    "Private_Dirty": 486108
+  },
+  "mb": {
+    "rss": 931,
+    "pss": 930,
+    "uss": 930,
+    "shared": 1
+  },
+  "finding": "PSS ~= USS ~= RSS ~= 930 MB, with only ~1.5 MB shared. On linux in a container the process is almost entirely private, so per-process marginal footprint IS ~930 MB and shared-page double-counting is not a material concern here. This settles the memory term that was suspended when macOS `ps rss` could not separate shared from private.",
+  "sizing": "requests.memory 2Gi leaves ~1.1 GB of headroom over the 930 MB ready-state footprint for cache growth and request state. The sub-query cache is bounded by entry count (2048) rather than bytes, so that headroom is the only thing standing between a long-running pod and an OOMKill -- see the caching item."
+}

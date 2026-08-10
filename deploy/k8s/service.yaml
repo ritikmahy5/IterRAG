@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: iterrag-serve
+  labels:
+    app: iterrag-serve
+spec:
+  # NodePort, not ClusterIP + `kubectl port-forward`, and this matters for the
+  # rolling-restart test rather than for convenience.
+  #
+  # port-forward binds to a SINGLE pod. When that pod terminates during a rolling
+  # restart the tunnel dies and the client sees connection errors that are
+  # indistinguishable from a drain failure — the test would report exactly the
+  # symptom it exists to detect, and the zero-5xx acceptance would be untestable.
+  # A NodePort routes through kube-proxy across all ready endpoints, which is
+  # what the drain and preStop hook are actually supposed to survive.
+  type: NodePort
+  selector:
+    app: iterrag-serve
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30800        # mapped to localhost:8000 by deploy/k8s/kind-cluster.yaml

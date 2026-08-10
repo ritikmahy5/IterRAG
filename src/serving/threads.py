@@ -28,6 +28,63 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+# Module constants rather than inline literals so the precedence chain is
+# testable without a container. This is the code path that silently
+# oversubscribes when it goes wrong, so it needs unit coverage, not just an
+# integration run that happens to exercise one branch.
+CGROUP_V2_CPU_MAX = "/sys/fs/cgroup/cpu.max"
+CGROUP_V1_QUOTA = "/sys/fs/cgroup/cpu/cpu.cfs_quota_us"
+CGROUP_V1_PERIOD = "/sys/fs/cgroup/cpu/cpu.cfs_period_us"
+
+
+def cpu_allocation() -> tuple[float, str]:
+    """How many cores this process may actually use, and where that came from.
+
+    ``os.cpu_count()`` is the trap. Inside a container it reports the **node's**
+    core count, not the pod's allocation — so on a 16-core node a pod requesting
+    2 cores would size its thread pools for 16. That is the oversubscription this
+    module exists to prevent, reintroduced by the environment.
+
+    Precedence, most authoritative first:
+
+    1. ``SERVE_CPU_ALLOCATION`` — set from the k8s Downward API
+       (``resourceFieldRef: requests.cpu``). This is the only source that knows
+       the *request* rather than the limit, which matters because the deployment
+       deliberately sets no CPU limit: throttling a GIL-bound process that cannot
+       saturate its allocation adds tail latency and protects nothing.
+    2. cgroup quota — v2 ``cpu.max``, v1 ``cpu.cfs_quota_us``/``cfs_period_us``.
+       Reads ``max``/``-1`` when unlimited, which is exactly the no-limit case,
+       hence the Downward API taking priority.
+    3. ``os.cpu_count()`` — last resort, and wrong under a cgroup quota.
+    """
+    env = os.environ.get("SERVE_CPU_ALLOCATION", "").strip()
+    if env:
+        try:
+            v = float(env)
+            if v > 0:
+                return v, "SERVE_CPU_ALLOCATION"
+        except ValueError:
+            logger.warning("SERVE_CPU_ALLOCATION=%r is not a number; ignoring", env)
+
+    try:  # cgroup v2
+        raw = open(CGROUP_V2_CPU_MAX).read().split()
+        if raw and raw[0] != "max":
+            quota, period = float(raw[0]), float(raw[1])
+            if quota > 0 and period > 0:
+                return quota / period, "cgroup_v2_cpu_max"
+    except OSError:
+        pass
+
+    try:  # cgroup v1
+        quota = float(open(CGROUP_V1_QUOTA).read().strip())
+        period = float(open(CGROUP_V1_PERIOD).read().strip())
+        if quota > 0 and period > 0:
+            return quota / period, "cgroup_v1_cfs_quota"
+    except OSError:
+        pass
+
+    return float(os.cpu_count() or 1), "os.cpu_count (NOT cgroup-aware)"
+
 
 def configure_threads() -> dict[str, Any]:
     """Apply SERVE_THREADS_PER_WORKER to the torch and FAISS pools.
@@ -38,10 +95,15 @@ def configure_threads() -> dict[str, Any]:
     confusing benchmark.
     """
     requested = os.environ.get("SERVE_THREADS_PER_WORKER", "").strip()
+    cpus, cpu_source = cpu_allocation()
     report: dict[str, Any] = {
         "requested": requested or None,
         "omp_num_threads_env": os.environ.get("OMP_NUM_THREADS"),
-        "logical_cpus": os.cpu_count(),
+        "cpu_allocation": cpus,
+        "cpu_allocation_source": cpu_source,
+        # Kept alongside so a mismatch between the two is visible in the log:
+        # if these differ, os.cpu_count() would have oversubscribed.
+        "logical_cpus_unscoped": os.cpu_count(),
         "torch": None,
         "faiss": None,
     }

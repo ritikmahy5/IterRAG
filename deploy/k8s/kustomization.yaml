@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+commonLabels:
+  app.kubernetes.io/name: iterrag-serve
+  app.kubernetes.io/component: serving
+
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  # hpa.yaml is intentionally NOT listed: it depends on prometheus-adapter
+  # exposing iterrag_queue_depth as a pods metric, which arrives with the
+  # observability work. Applying it before then yields an HPA stuck on
+  # "unable to fetch metrics", which looks broken rather than pending.
+  # Add it once the adapter is installed:  kubectl apply -f hpa.yaml
+
+images:
+  - name: iterrag-serve
+    newTag: dev

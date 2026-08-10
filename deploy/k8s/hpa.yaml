@@ -1,0 +1,56 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: iterrag-serve
+  annotations:
+    # WHY NOT CPU — this is measured, not stylistic.
+    #
+    # The service is GIL-bound, not core-bound. Under full saturation, with the
+    # queue growing and client latency climbing past 60s, the process draws only
+    # ~35% of available CPU (results/serving/gil_probe.json: 398% of 1200% at
+    # 1 process x 8 workers; ~444% peak at any worker cap). CPU-target autoscaling
+    # would therefore watch a pod that is completely saturated report a modest
+    # number and decline to scale — the failure mode is silent under-provisioning
+    # exactly when load is highest.
+    #
+    # Queue depth is the honest signal: it is the quantity that actually grows
+    # when the pod runs out of capacity, and by Little's law it maps directly to
+    # wait time (estimated_wait = queue_depth / completion_rate).
+    iterrag.dev/scaling-signal-rationale: >-
+      GIL-bound service saturates at ~35% CPU; CPU-target HPA would never fire.
+      Scale on queue depth, which grows monotonically with overload.
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: iterrag-serve
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    # Requires prometheus-adapter to expose iterrag_queue_depth as a pods metric.
+    # See deploy/README.md; until Phase 4 lands this HPA stays unapplied.
+    - type: Pods
+      pods:
+        metric:
+          name: iterrag_queue_depth
+        target:
+          type: AverageValue
+          # Two executor threads per pod, so a steady queue of ~4 means every
+          # request already waits about two service times before starting.
+          averageValue: "4"
+  behavior:
+    scaleUp:
+      # Model load takes minutes, so a new replica cannot relieve pressure
+      # immediately. Scale up decisively rather than in small steps.
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+    scaleDown:
+      # Slow down. Removing a replica costs a full cold start to undo.
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120

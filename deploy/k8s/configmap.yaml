@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iterrag-serve-config
+data:
+  # Thread pinning. OpenMP reads OMP_NUM_THREADS at library load, before Python
+  # imports torch, so it has to arrive as environment rather than be set in code.
+  # 6 of 6 paired comparisons favour pinned over library-default (sign test
+  # p=0.016); magnitude is not estimable from that design, direction is.
+  OMP_NUM_THREADS: "2"
+  MKL_NUM_THREADS: "2"
+  SERVE_THREADS_PER_WORKER: "2"
+
+  # One process per pod, two executor threads. Scaling happens via replicas.
+  SERVE_MAX_CONCURRENCY: "2"
+
+  # mock isolates serving overhead from model inference and needs no GPU. Point
+  # SERVE_GENERATOR at a real model (and add a GPU node selector) for end-to-end.
+  SERVE_GENERATOR: "mock"
+  SERVE_PLANNER: "t5-small"
+  SERVE_DEV_PATH: "/app/deploy/fixtures/hotpotqa_dev_sample.json"
+
+  # Must stay below terminationGracePeriodSeconds minus the preStop sleep.
+  SERVE_DRAIN_TIMEOUT_S: "30"
+  SERVE_TIMEOUT_S: "60"
+  SERVE_MAX_QUESTION_CHARS: "2000"
+  SERVE_LOG_LEVEL: "INFO"
+  SERVE_REQUEST_LOG: "/tmp/requests.jsonl"

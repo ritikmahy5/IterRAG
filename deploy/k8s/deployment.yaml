@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iterrag-serve
+  labels:
+    app: iterrag-serve
+spec:
+  replicas: 3
+  # Scale by replicas, not by uvicorn --workers. The measured bottleneck is the
+  # GIL (results/serving/gil_probe.json): redistributing a fixed number of worker
+  # threads across processes raised throughput 1.07 -> 3.69 rps. Since N pods x 1
+  # process costs no more memory than 1 pod x N processes, pods win on failure
+  # isolation, HPA-native scaling and clean rolling updates.
+  selector:
+    matchLabels:
+      app: iterrag-serve
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0        # never drop below `replicas` serving pods
+  template:
+    metadata:
+      labels:
+        app: iterrag-serve
+    spec:
+      # Must exceed preStop (10s) + SERVE_DRAIN_TIMEOUT_S (30s), or the kubelet
+      # SIGKILLs mid-drain and in-flight requests become 5xx at the client.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: server
+          image: iterrag-serve:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: iterrag-serve-config
+          env:
+            # No CPU limit is set (see resources below), so cgroup cpu.max reads
+            # "max" and os.cpu_count() would report the NODE's cores — on a
+            # 16-core node a pod requesting 2 would size its thread pools for 16,
+            # which is exactly the oversubscription src/serving/threads.py exists
+            # to prevent. The Downward API is the only source that knows the
+            # *request*. divisor "1" rounds up to whole cores.
+            - name: SERVE_CPU_ALLOCATION
+              valueFrom:
+                resourceFieldRef:
+                  containerName: server
+                  resource: requests.cpu
+                  divisor: "1"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # readOnlyRootFilesystem is on, so the request log needs a writable
+            # mount. emptyDir, because the log is diagnostic and per-pod.
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: "2"
+              memory: "2Gi"
+            limits:
+              # No CPU limit deliberately: throttling a GIL-bound process that is
+              # already only ~35% CPU-efficient makes tail latency worse without
+              # protecting anything. The request reserves the two cores the
+              # process can actually use.
+              memory: "4Gi"
+          # Model load dominates startup, so the startup probe carries a generous
+          # budget and liveness/readiness only begin once it passes.
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60        # up to 5 minutes to finish loading
+          livenessProbe:
+            httpGet:
+              path: /livez              # process-alive only
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz             # built + warm + not draining
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              exec:
+                # THIS is what prevents 5xx during a rolling restart, not the
+                # readiness flip. Measured: uvicorn closes its listening socket
+                # ~11ms after SIGTERM, so new connections get connection-refused
+                # long before a readiness probe could react. k8s removes the
+                # endpoint and sends SIGTERM *concurrently* with no ordering
+                # guarantee, so this sleep is the only thing that lets
+                # kube-proxy/iptables propagate first (typically 1-5s).
+                command: ["sleep", "10"]
+      volumes:
+        - name: tmp
+          emptyDir: {}

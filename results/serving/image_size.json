@@ -1,0 +1,25 @@
+{
+  "utc": "2026-08-10T03:00:02Z",
+  "platform": "linux/arm64",
+  "base_image": "python:3.12-slim",
+  "variants": {
+    "default_pypi_torch": {
+      "bytes": 3295694380,
+      "mb": 3143,
+      "note": "pulls nvidia-cudnn/cublas/cufft/cusparselt + cuda_toolkit"
+    },
+    "cpu_only_torch": {
+      "bytes": 588939202,
+      "mb": 562,
+      "note": "installed from download.pytorch.org/whl/cpu"
+    }
+  },
+  "saving_mb": 2581,
+  "saving_pct": 82,
+  "budget_mb": 750,
+  "verified": {
+    "starts_with_no_network": true,
+    "seconds_to_ready_offline": 16,
+    "serves_query_offline": true
+  }
+}

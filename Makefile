@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints tune gil-probe data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
+.PHONY: install install-serve constraints tune gil-probe docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -114,6 +114,33 @@ gil-probe:
 
 concurrency-sweep:
 	python3 scripts/concurrency_sweep.py
+
+# --- Deployment -----------------------------------------------------------
+IMAGE ?= iterrag-serve:dev
+KIND_CLUSTER ?= iterrag
+
+docker-build:
+	docker build -t $(IMAGE) .
+	@echo "image size: $$(docker image inspect $(IMAGE) --format '{{.Size}}' | awk '{printf "%.0f MB", $$1/1048576}')"
+
+kind-up:
+	kind create cluster --name $(KIND_CLUSTER) --config deploy/k8s/kind-cluster.yaml || true
+	kind load docker-image $(IMAGE) --name $(KIND_CLUSTER)
+
+kind-deploy:
+	kubectl apply -k deploy/k8s
+	kubectl rollout status deploy/iterrag-serve --timeout=15m
+
+# Zero client-visible 5xx during a rolling restart. Exercises the preStop hook,
+# uvicorn's graceful-shutdown deadline, and the CancelledError->503 conversion.
+# Drives load through the NodePort (kind maps 30800 -> localhost:8000), NOT
+# port-forward: that binds a single pod and its tunnel dies when the pod
+# terminates, faking exactly the failure this test looks for.
+rolling-restart:
+	python3 -m scripts.rolling_restart_test --host http://127.0.0.1:8000
+
+kind-down:
+	kind delete cluster --name $(KIND_CLUSTER)
 
 test:
 	pytest tests/ -v --cov=src
