@@ -159,18 +159,29 @@ every arm is matched on that axis, and vary only how those threads are
 distributed across *processes* — threads share a GIL, processes do not. Cold
 cache in every arm:
 
-| processes × workers | req/s | CPU% | req/s per CPU% |
-|---|---|---|---|
-| 1 × 8 | 1.07 | 398 | 0.00270 |
-| 2 × 4 | 3.02 | 668 | 0.00452 |
-| **4 × 2** | **3.65** | 713 | **0.00511** |
-| 8 × 1 | 3.19 | 639 | 0.00499 |
+| processes × workers | req/s | within-cell spread | CPU% | req/s per CPU% |
+|---|---|---|---|---|
+| 1 × 8 | 0.96 | 32.1% | 315 | 0.00306 |
+| 2 × 4 | 2.92 | 0.7% | 658 | 0.00444 |
+| **4 × 2** | **3.43** | 15.2% | 672 | **0.00511** |
+| 8 × 1 | 2.60 | 3.5% | 540 | 0.00482 |
 
-Two results. Throughput rises **3.4×** purely from redistributing the same
-threads. And the *same unit of CPU* buys **1.89×** more throughput — which plain
-serialization behind a lock cannot produce, since that predicts constant
-cycles-per-request with only utilisation rising. The surplus is convoy overhead:
-context switches and cache thrash on every GIL handoff. That also explains the
+Two results. Throughput rises **3.6×** (0.96 → 3.43 req/s) purely from
+redistributing the same threads. And the *same unit of CPU* buys **1.67×** more
+throughput — which plain serialization behind a lock cannot produce, since that
+predicts constant cycles-per-request with only utilisation rising. The surplus is
+convoy overhead: context switches and cache thrash on every GIL handoff.
+
+**Precision caveat, stated because the spread column demands it.** The
+single-process cell varies 0.81–1.12 req/s across repeats (32%), and every ratio
+above is divided by it. An earlier run of this same sweep gave 1.07 req/s there
+and a 1.89× efficiency figure; this run gives 0.96 and 1.67×. The *direction*
+reproduces unambiguously — processes scale, threads do not, and efficiency rises
+rather than staying flat — but the multiplier should be read as "roughly 1.7×",
+not to three significant figures. The earlier artifact was overwritten by a later
+invocation of the same `make` target; this table is what
+`results/serving/gil_probe.json` actually holds.
+ That also explains the
 super-linear service-time growth (S ∝ W^1.57, where plain serialization predicts
 W^1.0 with *flat* throughput) and why a **lower** worker cap wins.
 
@@ -205,7 +216,7 @@ measured rather than assumed:
 | Container image | **562 MB** arm64 / 1744 MB amd64, from 3143 MB before excluding CUDA |
 | Cold start, no network | **~16 s** to ready (`docker run --network none`) |
 | Per-process memory | **PSS 930 MB** (`/proc/1/smaps_rollup`, ready state) |
-| Capacity | **3.69 req/s** at 4 processes x 2 workers, vs 1.07 single-process |
+| Capacity | **3.43 req/s** at 4 processes x 2 workers, vs 0.96 single-process |
 
 ![Grafana dashboard under load](serving/figures/grafana_dashboard_under_load.png)
 

@@ -207,8 +207,8 @@ total}, cache_hit}`; plus `/livez`, `/readyz`, `/metrics` (Prometheus), `/stats`
 deployment rationale in [deploy/README.md](deploy/README.md):
 
 - **The bottleneck is the GIL, not cores.** Redistributing a fixed 8 worker threads across
-  *processes* takes throughput 1.07 → 3.69 req/s, and the same unit of CPU buys **1.89×**
-  more — which plain serialization cannot produce. Peak CPU never exceeds ~37% of the
+  *processes* takes throughput 0.96 → 3.43 req/s (**3.6×**), and the same unit of CPU buys
+  **~1.7×** more — which plain serialization cannot produce. Peak CPU never exceeds ~37% of the
   machine. So the deployment scales by processes/replicas, and the HPA runs on queue depth
   rather than CPU, which would never trip a threshold.
   <br>*(This corrects an earlier claim in this README that concurrency was core-bound —

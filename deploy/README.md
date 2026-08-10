@@ -67,14 +67,14 @@ only how they are distributed across processes, with OpenMP pinned:
 
 | processes × workers | rps | CPU% (of 1200) | rps per CPU% |
 |---|---|---|---|
-| 1 × 8 | 1.07 | 398 | 0.00270 |
-| 2 × 4 | 3.02 | 668 | 0.00452 |
-| 4 × 2 | 3.69 | 713 | 0.00511 |
-| 8 × 1 | 3.51 | 697 | 0.00499 |
+| 1 × 8 | 0.96 | 315 | 0.00306 |
+| 2 × 4 | 2.92 | 658 | 0.00444 |
+| 4 × 2 | 3.43 | 672 | 0.00511 |
+| 8 × 1 | 2.60 | 540 | 0.00482 |
 
-Two things follow. Throughput rises 3.4× purely from redistributing the same
+Two things follow. Throughput rises 3.6× purely from redistributing the same
 threads across processes — cores were never the constraint, and peak CPU never
-exceeded ~37% of the machine. And the *same unit of CPU* buys 1.89× more
+exceeded ~37% of the machine. And the *same unit of CPU* buys ~1.7× more
 throughput, which plain serialization behind a lock cannot produce (that predicts
 constant cycles-per-request); the surplus is convoy overhead — context switches
 and cache thrash on GIL handoff.

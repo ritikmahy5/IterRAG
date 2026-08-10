@@ -8,7 +8,7 @@ spec:
   replicas: 3
   # Scale by replicas, not by uvicorn --workers. The measured bottleneck is the
   # GIL (results/serving/gil_probe.json): redistributing a fixed number of worker
-  # threads across processes raised throughput 1.07 -> 3.69 rps. Since N pods x 1
+  # threads across processes raised throughput 0.96 -> 3.43 rps. Since N pods x 1
   # process costs no more memory than 1 pod x N processes, pods win on failure
   # isolation, HPA-native scaling and clean rolling updates.
   selector:

@@ -8,7 +8,7 @@
 # Sizing decisions come from results/serving/gil_probe.json rather than from
 # convention. The measured bottleneck is the GIL, not cores: at constant total
 # worker threads, redistributing them across *processes* takes throughput from
-# 1.07 to 3.69 rps. So the deployment scales by processes — and because
+# 0.96 to 3.43 rps. So the deployment scales by processes — and because
 # per-process RSS makes N pods x 1 process no more expensive than 1 pod x N
 # processes, this image runs **one process** and k8s scales replicas.
 # See deploy/README.md.
