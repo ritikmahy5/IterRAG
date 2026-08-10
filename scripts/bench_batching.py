@@ -15,16 +15,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import os  # noqa: E402
+
 os.environ.setdefault("TQDM_DISABLE", "1")
 import warnings  # noqa: E402
-warnings.filterwarnings("ignore")
 
-import torch  # noqa: E402
-from src.models.generator import Generator  # noqa: E402
-from src.pipeline.iterrag_pipeline import FUSION_PROMPT  # noqa: E402
+warnings.filterwarnings("ignore")
 
 import math  # noqa: E402
 import statistics  # noqa: E402
+
+import torch  # noqa: E402
+
+from src.models.generator import Generator  # noqa: E402
+from src.pipeline.iterrag_pipeline import FUSION_PROMPT  # noqa: E402
 
 GEN = sys.argv[1] if len(sys.argv) > 1 else "Qwen/Qwen2.5-7B-Instruct"
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 128

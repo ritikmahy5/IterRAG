@@ -30,13 +30,13 @@ logging.basicConfig(level=logging.ERROR)
 
 from src.evaluation.metrics import exact_match, f1_score, recall_at_k  # noqa: E402
 from src.models.generator import Generator  # noqa: E402
-from src.models.planner import PlanStep, Planner  # noqa: E402
+from src.models.planner import Planner, PlanStep  # noqa: E402
 from src.pipeline.baseline_pipeline import RAG_PROMPT  # noqa: E402
 from src.pipeline.iterrag_pipeline import FUSION_PROMPT, _fit_context  # noqa: E402
+from src.pipeline.orchestrator import DATASET_LOADERS  # noqa: E402
 from src.retrieval.dense import DenseRetriever  # noqa: E402
 from src.retrieval.hybrid import HybridRetriever  # noqa: E402
 from src.retrieval.sparse import SparseRetriever  # noqa: E402
-from src.pipeline.orchestrator import DATASET_LOADERS  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 500
 GEN = sys.argv[2] if len(sys.argv) > 2 else "Qwen/Qwen2.5-7B-Instruct"
@@ -85,6 +85,7 @@ dense = DenseRetriever(embedding_model=EMB, index_type="Flat", top_k=TOP_K)
 sparse = SparseRetriever(top_k=TOP_K)
 planner = Planner(backbone=PLANNER, max_plan_steps=5)
 import torch  # noqa: E402
+
 planner.model.to("cuda" if torch.cuda.is_available() else "cpu")
 gen = Generator(model=GEN, max_tokens=64, temperature=0.0)
 
@@ -136,9 +137,9 @@ for i in range(len(ds)):
 
 
 def metrics(preds, rets):
-    em = [1.0 if exact_match(p, g) else 0.0 for p, g in zip(preds, golds)]
-    f1 = [f1_score(p, g) for p, g in zip(preds, golds)]
-    r5 = [recall_at_k(r, g, 5) for r, g in zip(rets, gold_ids)]
+    em = [1.0 if exact_match(p, g) else 0.0 for p, g in zip(preds, golds, strict=False)]
+    f1 = [f1_score(p, g) for p, g in zip(preds, golds, strict=False)]
+    r5 = [recall_at_k(r, g, 5) for r, g in zip(rets, gold_ids, strict=False)]
     em_m, em_lo, em_hi = boot_ci(em)
     f1_m, f1_lo, f1_hi = boot_ci(f1)
     return {"em": em_m, "em_ci": [em_lo, em_hi], "f1": f1_m, "f1_ci": [f1_lo, f1_hi],

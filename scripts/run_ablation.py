@@ -48,8 +48,8 @@ random.seed(0)
 
 
 def per_query(preds, golds):
-    em = [1.0 if exact_match(p, g) else 0.0 for p, g in zip(preds, golds)]
-    f1 = [f1_score(p, g) for p, g in zip(preds, golds)]
+    em = [1.0 if exact_match(p, g) else 0.0 for p, g in zip(preds, golds, strict=False)]
+    f1 = [f1_score(p, g) for p, g in zip(preds, golds, strict=False)]
     return em, f1
 
 
@@ -82,9 +82,9 @@ def evaluate(name, result):
     }
 
 
-common = dict(dataset_name=DATASET, dev_path=DEV, generator_model=GEN,
-              max_tokens=64, top_k=5, max_queries=N, output_dir="outputs",
-              max_context_chars=MAX_CTX)
+common = {"dataset_name": DATASET, "dev_path": DEV, "generator_model": GEN,
+              "max_tokens": 64, "top_k": 5, "max_queries": N, "output_dir": "outputs",
+              "max_context_chars": MAX_CTX}
 
 print(f"ablation: N={N} gen={GEN} dataset={DATASET} trained_planner={TRAINED}", flush=True)
 rows = []

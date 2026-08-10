@@ -1,8 +1,6 @@
 import json
 import logging
-import os
 from pathlib import Path
-from typing import Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +37,7 @@ def generate_plan_data(
     output_path: str,
     model: str = "gpt-4",
     max_examples: int = 1000,
-    limit: Optional[int] = None,
+    limit: int | None = None,
 ) -> str:
     from src.models.generator import Generator
 
@@ -48,7 +46,7 @@ def generate_plan_data(
         data = data[:limit]
 
     generator = Generator(model=model, max_tokens=512, temperature=0.2)
-    examples: List[Dict] = []
+    examples: list[dict] = []
     failed = 0
 
     for i, item in enumerate(data):
@@ -105,7 +103,7 @@ def generate_plan_data(
 
 
 def create_rule_based_plans(
-    questions_path: str, output_path: str, limit: Optional[int] = None
+    questions_path: str, output_path: str, limit: int | None = None
 ) -> str:
     """Generate plans from dataset structure without an LLM.
 
@@ -118,7 +116,7 @@ def create_rule_based_plans(
     if limit:
         data = data[:limit]
 
-    examples: List[Dict] = []
+    examples: list[dict] = []
 
     for item in data:
         question = item.get("question", "")

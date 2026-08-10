@@ -16,8 +16,8 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import faiss
+import numpy as np
 import pyarrow.parquet as pq
 from sentence_transformers import SentenceTransformer
 
@@ -27,7 +27,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 HF = Path.home() / ".cache/huggingface"  # overridden by HF_HOME in env normally
 
 # Locate the BeIR corpus parquet in the HF datasets cache.
-import glob, os  # noqa: E402
+import glob  # noqa: E402
+import os  # noqa: E402
+
 hf_home = os.environ.get("HF_HOME", str(HF))
 cands = glob.glob(f"{hf_home}/**/BeIR*hotpotqa*/**/corpus*.parquet", recursive=True) \
     or glob.glob(f"{hf_home}/**/datasets--BeIR--hotpotqa/**/*.parquet", recursive=True)
@@ -47,7 +49,7 @@ dim = model.get_sentence_embedding_dimension()
 print(f"embed model {EMBED} dim={dim} (fp16)", flush=True)
 
 # Embed title + text (helps title-level recall on HotpotQA).
-to_embed = [f"{t}. {x}" if t else x for t, x in zip(titles, texts)]
+to_embed = [f"{t}. {x}" if t else x for t, x in zip(titles, texts, strict=False)]
 emb = np.zeros((n, dim), dtype=np.float32)
 B = 16384
 for i in range(0, n, B):

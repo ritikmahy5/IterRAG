@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -58,7 +59,7 @@ od_f1 = [0.470, 0.527, 0.568, 0.607, 0.670]
 od_colors = [BASE, "#6f9fd8", IterRAG, "#b7b7b7", ACC]
 xb = range(len(od_labels))
 bars = axB.bar(list(xb), od_f1, 0.66, color=od_colors)
-for bar, v in zip(bars, od_f1):
+for bar, v in zip(bars, od_f1, strict=False):
     axB.text(bar.get_x() + bar.get_width() / 2, v + 0.012, f"{v:.3f}",
              ha="center", fontsize=8.5, fontweight="bold",
              color=IterRAG if v == 0.568 else "#444")

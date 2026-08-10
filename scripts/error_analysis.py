@@ -36,9 +36,9 @@ DEFAULT_DEV = {
 DEV = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] else DEFAULT_DEV[DATASET]
 WIN = 0.05  # |delta F1| below this counts as a tie
 
-common = dict(dataset_name=DATASET, dev_path=DEV, generator_model=GEN,
-              max_tokens=64, top_k=5, max_queries=N, output_dir="outputs",
-              max_context_chars=MAX_CTX)
+common = {"dataset_name": DATASET, "dev_path": DEV, "generator_model": GEN,
+              "max_tokens": 64, "top_k": 5, "max_queries": N, "output_dir": "outputs",
+              "max_context_chars": MAX_CTX}
 
 print(f"error-analysis: N={N} gen={GEN} dataset={DATASET}", flush=True)
 b = run_baseline(**common)
@@ -64,11 +64,11 @@ for i, item in enumerate(items):
 
 def bucket(rows):
     w = sum(1 for r in rows if r["delta"] > WIN)
-    l = sum(1 for r in rows if r["delta"] < -WIN)
-    t = len(rows) - w - l
+    loss = sum(1 for r in rows if r["delta"] < -WIN)
+    t = len(rows) - w - loss
     db = sum(r["f1_base"] for r in rows) / len(rows)
     dp = sum(r["f1_iterrag"] for r in rows) / len(rows)
-    return w, t, l, db, dp
+    return w, t, loss, db, dp
 
 
 def report(title, key):
@@ -78,12 +78,12 @@ def report(title, key):
     print(f"\n--- by {title} ---")
     print(f"{key:<14} {'n':>4} {'win':>4} {'tie':>4} {'loss':>5} {'baseF1':>8} {'iterragF1':>8}")
     for g in sorted(groups, key=lambda x: str(x)):
-        w, t, l, db, dp = bucket(groups[g])
-        print(f"{str(g):<14} {len(groups[g]):>4} {w:>4} {t:>4} {l:>5} {db:>8.3f} {dp:>8.3f}")
+        w, t, loss, db, dp = bucket(groups[g])
+        print(f"{str(g):<14} {len(groups[g]):>4} {w:>4} {t:>4} {loss:>5} {db:>8.3f} {dp:>8.3f}")
 
 
-w, t, l, db, dp = bucket(rows)
-print(f"\noverall: n={len(rows)} win={w} tie={t} loss={l}  baseF1={db:.3f} iterragF1={dp:.3f}")
+w, t, loss, db, dp = bucket(rows)
+print(f"\noverall: n={len(rows)} win={w} tie={t} loss={loss}  baseF1={db:.3f} iterragF1={dp:.3f}")
 report("question type", "type")
 report("hop count", "hops")
 

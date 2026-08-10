@@ -25,3 +25,8 @@ checkpoints/
 
 # transient serving request log
 results/serving/*.jsonl
+
+# coverage output
+.coverage
+coverage.xml
+htmlcov/

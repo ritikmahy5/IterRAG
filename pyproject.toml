@@ -92,6 +92,16 @@ ignore = [
 # Tests legitimately redefine fixtures and import inside test bodies.
 "tests/**" = ["B011"]
 
+# scripts/ is in the lint scope (CI runs `ruff check src/ tests/ scripts/`), but
+# E702 is exempted there. These are analysis and plotting scripts where paired
+# statements on one line are a deliberate, readable idiom —
+# `ax.set_xlabel(...); ax.set_ylabel(...)`, `x = range(n); w = 0.38` — and
+# splitting 24 of them across research code that is otherwise out of scope would
+# be churn for a purely stylistic rule. Everything that can indicate a real
+# defect (F401 unused imports, B905 unguarded zip, I001 import order) IS enforced
+# and was fixed.
+"scripts/**" = ["E702"]
+
 # The strict rule set (I/UP/B/C4/W) is scoped to src/serving/ and tests/, which
 # is what this work covers. The research modules are an explicit non-goal, and
 # blanket-applying UP006/UP035/UP045 to them would mean ~200 mechanical edits
