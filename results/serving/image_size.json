@@ -1,6 +1,6 @@
 {
   "utc": "2026-08-10T03:00:02Z",
-  "platform": "linux/arm64",
+  "platform": "linux/arm64 (local) and linux/amd64 (CI)",
   "base_image": "python:3.12-slim",
   "variants": {
     "default_pypi_torch": {
@@ -12,14 +12,22 @@
       "bytes": 588939202,
       "mb": 562,
       "note": "installed from download.pytorch.org/whl/cpu"
+    },
+    "cpu_only_torch_amd64": {
+      "mb": 1744,
+      "note": "measured in CI (GitHub runner, linux/amd64); torch wheel 191.8 MB"
     }
   },
   "saving_mb": 2581,
   "saving_pct": 82,
-  "budget_mb": 750,
   "verified": {
     "starts_with_no_network": true,
     "seconds_to_ready_offline": 16,
     "serves_query_offline": true
-  }
+  },
+  "budget_mb_by_arch": {
+    "amd64": 2300,
+    "arm64": 750
+  },
+  "arch_finding": "Same Dockerfile, same pin, CPU-only torch: arm64 562 MB vs amd64 1744 MB (3.1x). The amd64 wheel bundles MKL and x86 kernels. A single image budget does not transfer across architectures -- the first CI run failed on exactly this, with the gate correctly firing and the budget being wrong."
 }

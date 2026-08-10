@@ -50,8 +50,11 @@ jobs:
         run: |
           MIN=$(python -c "import json;print(json.load(open('tests/perf_thresholds.json'))['coverage']['src_serving_min_pct'])")
           echo "coverage gate: ${MIN}%"
-          pytest tests/ -q --cov=src/serving --cov-report=xml --cov-report=term \
-                 --cov-fail-under="$MIN"
+          # `python -m pytest`, not `pytest`: the module form puts CWD on
+          # sys.path, which tests importing `scripts.*` depend on. Plain
+          # `pytest` does not, and fails with ModuleNotFoundError.
+          python -m pytest tests/ -q --cov=src/serving --cov-report=xml \
+                 --cov-report=term --cov-fail-under="$MIN"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,15 +70,19 @@ jobs:
         run: docker build -t iterrag-serve:ci .
       - name: image size budget
         run: |
-          BUDGET=$(python3 -c "import json;print(json.load(open('tests/perf_thresholds.json'))['image']['max_mb'])")
+          set -euo pipefail
+          ARCH=$(docker version --format '{{.Server.Arch}}')
+          BUDGET=$(python3 -c "import json,sys;print(json.load(open('tests/perf_thresholds.json'))['image']['max_mb_by_arch'][sys.argv[1]])" "$ARCH")
           SIZE=$(docker image inspect iterrag-serve:ci --format '{{.Size}}')
           MB=$((SIZE / 1048576))
-          echo "image ${MB} MB (budget ${BUDGET} MB)"
+          echo "image ${MB} MB on ${ARCH} (budget ${BUDGET} MB)"
           if [ "$MB" -gt "$BUDGET" ]; then
-            echo "::error::image ${MB} MB exceeds budget ${BUDGET} MB."
-            echo "::error::Most likely cause: torch resolved from the default PyPI"
-            echo "::error::index and pulled the CUDA stack (~3143 MB). See"
-            echo "::error::results/serving/image_size.json."
+            echo "::error::image ${MB} MB exceeds the ${ARCH} budget of ${BUDGET} MB."
+            echo "::error::Check the build log for nvidia-* or cuda-* wheels first:"
+            echo "::error::the default PyPI torch index pulls the CUDA stack and"
+            echo "::error::builds to ~3143 MB. If torch came from"
+            echo "::error::download.pytorch.org/whl/cpu, this is real growth."
+            echo "::error::Measured baselines: arm64 562 MB, amd64 1744 MB."
             exit 1
           fi
       - name: starts with no network at all

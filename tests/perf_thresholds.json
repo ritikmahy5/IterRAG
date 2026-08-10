@@ -31,16 +31,24 @@
     ]
   },
   "image": {
-    "max_mb": 750,
+    "max_mb_by_arch": {
+      "amd64": 2300,
+      "arm64": 750
+    },
     "_note": [
-      "Measured 562 MB on linux/arm64 with CPU-only torch; ~30% headroom so",
-      "ordinary dependency drift passes. The failure this catches is a CUDA",
-      "regression: the default PyPI torch wheel builds to 3143 MB (5.6x), which",
-      "would blow this budget immediately. See results/serving/image_size.json."
+      "Per-architecture, because a single number does not transfer. Measured with",
+      "CPU-only torch: linux/arm64 562 MB, linux/amd64 1744 MB. The amd64 CPU wheel",
+      "is 191.8 MB compressed and bundles MKL plus x86 kernels the arm64 wheel does",
+      "not carry -- a 3.1x image difference from the same pin, on the same",
+      "Dockerfile. Budgets are ~30% above measured so dependency drift passes.",
+      "",
+      "The regression this exists to catch is CUDA: the default PyPI torch wheel",
+      "built to 3143 MB on arm64 and would be larger still on amd64, so both",
+      "budgets trip on it immediately. CI runs amd64."
     ]
   },
   "coverage": {
     "src_serving_min_pct": 85,
-    "_note": "Currently 88%. Scoped to src/serving/; research modules are out of scope."
+    "_note": "Currently 92% locally. Scoped to src/serving/; research modules are out of scope. The jump from 84% came from testing the real Service against the committed corpus fixture \u2014 until then nothing exercised it, only fakes."
   }
 }
