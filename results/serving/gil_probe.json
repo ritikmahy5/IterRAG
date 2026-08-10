@@ -1,0 +1,290 @@
+{
+  "experiment": "aggregate throughput vs (processes x workers-per-process)",
+  "cores": 12,
+  "p_cores_declared": 8,
+  "threads_per_worker": "1",
+  "generator": "mock",
+  "cache": "cold (no_cache=True) in every arm",
+  "run_meta": {
+    "utc": "2026-08-10T02:01:41Z",
+    "git_sha": "c2cd3b2",
+    "git_dirty": true,
+    "note": "GIL vs core-saturation probe",
+    "env": {
+      "SERVE_MAX_CONCURRENCY": null,
+      "SERVE_GENERATOR": null,
+      "SERVE_LOG_LEVEL": null,
+      "SERVE_TIMEOUT_S": null,
+      "SERVE_THREADS_PER_WORKER": null,
+      "OMP_NUM_THREADS": null
+    },
+    "host": {
+      "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+      "cpu": "Apple M4 Pro",
+      "logical_cpus": 12
+    },
+    "python": "3.13.9",
+    "versions": {
+      "torch": "2.10.0",
+      "faiss": "1.14.2",
+      "transformers": "5.10.2"
+    }
+  },
+  "runs": [
+    {
+      "processes": 1,
+      "workers_per_process": 8,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 40,
+      "concurrency_per_process": 32,
+      "wall_s": 37.04,
+      "aggregate_rps": 1.08,
+      "per_process_rps": [
+        1.08
+      ],
+      "server_p50_ms": 7372.0,
+      "cpu_percent_mean": 398.6,
+      "cpu_percent_max": 437.8,
+      "rss_mb_total": 1844.2,
+      "rss_mb_per_process": 1844.2,
+      "repeat": 0
+    },
+    {
+      "processes": 2,
+      "workers_per_process": 4,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 80,
+      "concurrency_per_process": 16,
+      "wall_s": 27.92,
+      "aggregate_rps": 2.88,
+      "per_process_rps": [
+        1.45,
+        1.43
+      ],
+      "server_p50_ms": 2618.0,
+      "cpu_percent_mean": 663.5,
+      "cpu_percent_max": 711.4,
+      "rss_mb_total": 2480.2,
+      "rss_mb_per_process": 1240.1,
+      "repeat": 0
+    },
+    {
+      "processes": 4,
+      "workers_per_process": 2,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 160,
+      "concurrency_per_process": 8,
+      "wall_s": 43.76,
+      "aggregate_rps": 3.67,
+      "per_process_rps": [
+        0.92,
+        0.91,
+        0.92,
+        0.92
+      ],
+      "server_p50_ms": 2115.0,
+      "cpu_percent_mean": 718.3,
+      "cpu_percent_max": 768.9,
+      "rss_mb_total": 2933.0,
+      "rss_mb_per_process": 733.2,
+      "repeat": 0
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 320,
+      "concurrency_per_process": 4,
+      "wall_s": 99.82,
+      "aggregate_rps": 3.23,
+      "per_process_rps": [
+        0.4,
+        0.41,
+        0.41,
+        0.4,
+        0.4,
+        0.4,
+        0.41,
+        0.4
+      ],
+      "server_p50_ms": 2399.8,
+      "cpu_percent_mean": 639.5,
+      "cpu_percent_max": 746.4,
+      "rss_mb_total": 4273.0,
+      "rss_mb_per_process": 534.1,
+      "repeat": 0
+    },
+    {
+      "processes": 1,
+      "workers_per_process": 8,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 40,
+      "concurrency_per_process": 32,
+      "wall_s": 37.47,
+      "aggregate_rps": 1.07,
+      "per_process_rps": [
+        1.07
+      ],
+      "server_p50_ms": 7433.2,
+      "cpu_percent_mean": 397.5,
+      "cpu_percent_max": 425.0,
+      "rss_mb_total": 2584.1,
+      "rss_mb_per_process": 2584.1,
+      "repeat": 1
+    },
+    {
+      "processes": 2,
+      "workers_per_process": 4,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 80,
+      "concurrency_per_process": 16,
+      "wall_s": 25.47,
+      "aggregate_rps": 3.16,
+      "per_process_rps": [
+        1.59,
+        1.57
+      ],
+      "server_p50_ms": 2401.2,
+      "cpu_percent_mean": 673.1,
+      "cpu_percent_max": 727.1,
+      "rss_mb_total": 4912.4,
+      "rss_mb_per_process": 2456.2,
+      "repeat": 1
+    },
+    {
+      "processes": 4,
+      "workers_per_process": 2,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 160,
+      "concurrency_per_process": 8,
+      "wall_s": 44.32,
+      "aggregate_rps": 3.62,
+      "per_process_rps": [
+        0.91,
+        0.9,
+        0.91,
+        0.9
+      ],
+      "server_p50_ms": 2126.7,
+      "cpu_percent_mean": 707.9,
+      "cpu_percent_max": 764.8,
+      "rss_mb_total": 4670.0,
+      "rss_mb_per_process": 1167.5,
+      "repeat": 1
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_workers": 8,
+      "threads_per_worker": "1",
+      "total_n": 320,
+      "concurrency_per_process": 4,
+      "wall_s": 102.77,
+      "aggregate_rps": 3.15,
+      "per_process_rps": [
+        0.39,
+        0.39,
+        0.4,
+        0.4,
+        0.39,
+        0.4,
+        0.39,
+        0.39
+      ],
+      "server_p50_ms": 2459.6,
+      "cpu_percent_mean": 638.7,
+      "cpu_percent_max": 746.9,
+      "rss_mb_total": 4465.6,
+      "rss_mb_per_process": 558.2,
+      "repeat": 1
+    }
+  ],
+  "summary": [
+    {
+      "processes": 1,
+      "workers_per_process": 8,
+      "total_threads": 8,
+      "aggregate_rps": {
+        "median": 1.075,
+        "min": 1.07,
+        "max": 1.08
+      },
+      "cpu_percent_mean": 398.1,
+      "rss_mb_total": 2214.2,
+      "rss_mb_per_process": 2214.2,
+      "spread_pct": 0.93
+    },
+    {
+      "processes": 2,
+      "workers_per_process": 4,
+      "total_threads": 8,
+      "aggregate_rps": {
+        "median": 3.02,
+        "min": 2.88,
+        "max": 3.16
+      },
+      "cpu_percent_mean": 668.3,
+      "rss_mb_total": 3696.3,
+      "rss_mb_per_process": 1848.1,
+      "spread_pct": 9.27
+    },
+    {
+      "processes": 4,
+      "workers_per_process": 2,
+      "total_threads": 8,
+      "aggregate_rps": {
+        "median": 3.645,
+        "min": 3.62,
+        "max": 3.67
+      },
+      "cpu_percent_mean": 713.1,
+      "rss_mb_total": 3801.5,
+      "rss_mb_per_process": 950.4,
+      "spread_pct": 1.37
+    },
+    {
+      "processes": 8,
+      "workers_per_process": 1,
+      "total_threads": 8,
+      "aggregate_rps": {
+        "median": 3.19,
+        "min": 3.15,
+        "max": 3.23
+      },
+      "cpu_percent_mean": 639.1,
+      "rss_mb_total": 4369.3,
+      "rss_mb_per_process": 546.2,
+      "spread_pct": 2.51
+    }
+  ],
+  "verdict": {
+    "hypothesis": "GIL-bound below the P-core count, core-bound above it",
+    "note": "Isolate the process effect at FIXED workers-per-process. Comparing 1x8W against 2x4W conflates process scaling with the worker-cap effect and overstates the former.",
+    "p_cores_declared": 8,
+    "process_scaling_at_fixed_workers": {
+      "1W": {},
+      "2W": {},
+      "4W": {},
+      "8W": {
+        "1proc": {
+          "rps": 1.075,
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "total_threads": 8
+        }
+      }
+    },
+    "best": "4 proc x 2W",
+    "best_rps": 3.645,
+    "best_total_threads": 8,
+    "peak_cpu_percent_of_available": "713.1 of 1200",
+    "rss_mb_per_process": 950.4
+  }
+}
