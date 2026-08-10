@@ -30,3 +30,6 @@ results/serving/*.jsonl
 .coverage
 coverage.xml
 htmlcov/
+
+# playwright-mcp scratch output
+.playwright-mcp/
