@@ -137,7 +137,9 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsS http://127.0.0.1:8000/livez
-          curl -fsS -o /dev/null http://127.0.0.1:8000/metrics
+          # Prometheus exposition and the JSON snapshot are separate routes now.
+          curl -fsS http://127.0.0.1:8000/metrics | head -3
+          curl -fsS -o /dev/null http://127.0.0.1:8000/stats
           curl -fsS -X POST http://127.0.0.1:8000/query \
                -H 'content-type: application/json' \
                -d '{"question":"who wrote 1984?"}' | head -c 200

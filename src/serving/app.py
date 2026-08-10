@@ -37,10 +37,11 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, field_validator
 
+from src.serving import prom
 from src.serving.errors import ServiceNotReady, install_exception_handlers
 from src.serving.metrics import ServingMetrics
 from src.serving.obs import (
@@ -90,6 +91,16 @@ class LifecycleState:
         self.init_error: BaseException | None = None
         self.draining = False
         self.inflight = 0
+        # Requests waiting on the semaphore. asyncio.Semaphore does not expose a
+        # waiter count portably, and reading `_waiters` is reaching into private
+        # state, so this is counted explicitly: incremented before `async with`,
+        # decremented on acquire. It is the metric the HPA scales on, so it has
+        # to be real rather than derived.
+        self.queued = 0
+        # Worker threads still running after their request timed out. They hold
+        # a pool slot the semaphore has already released, so effective capacity
+        # is (max_concurrency - orphaned) until they finish.
+        self.orphaned = 0
         self.started_at = time.monotonic()
         # Counted at the point each outcome actually happens, so the shutdown
         # log reports what really became of in-flight work.
@@ -258,6 +269,23 @@ async def healthz():
 
 @app.get("/metrics")
 async def metrics():
+    """Prometheus exposition.
+
+    NOTE: this route previously served the JSON snapshot, which now lives at
+    /stats. `/metrics` is what every scraper, the compose prometheus.yml and a
+    k8s ServiceMonitor default to, so Prometheus gets the conventional path and
+    the JSON keeps a stable home of its own.
+    """
+    st = _state()
+    prom.service_ready.set(1 if st.ready else 0)
+    prom.queue_depth.set(st.queued)
+    prom.inflight_requests.set(st.inflight)
+    prom.orphaned_workers.set(st.orphaned)
+    return Response(content=prom.render(), media_type=prom.CONTENT_TYPE)
+
+
+@app.get("/stats")
+async def stats():
     snap = app.state.metrics.snapshot()
     # Cache fill is a memory story, not just a hit-rate story: the sub-query
     # cache holds retrieved document text and is bounded by entry count
@@ -294,7 +322,16 @@ async def query(req: QueryRequest):
         )
 
     loop = asyncio.get_running_loop()
-    async with app.state.semaphore:      # backpressure: cap in-flight requests
+    # Counted here, before the acquire, because this is the queue: the window
+    # between arriving and getting an execution slot. Under saturation it is
+    # where nearly all client-visible latency lives (measured: ~53s of a 61s gap
+    # at C=64), and it is what the HPA scales on.
+    st.queued += 1
+    try:
+        await app.state.semaphore.acquire()
+    finally:
+        st.queued -= 1
+    try:                                 # backpressure: cap in-flight requests
         st.inflight += 1
         try:
             fut = loop.run_in_executor(
@@ -326,9 +363,11 @@ async def query(req: QueryRequest):
                 # asserts the process actually exits.
                 if not st.draining:
                     app.state.metrics.record_cancelled("client_disconnect")
+                    prom.cancelled_total.labels(reason="client_disconnect").inc()
                     raise
                 st.abandoned += 1
                 app.state.metrics.record_cancelled("shutdown_deadline")
+                prom.cancelled_total.labels(reason="shutdown_deadline").inc()
                 # Best-effort: the socket may already be gone, in which case
                 # writing this response is a no-op.
                 return JSONResponse(
@@ -357,6 +396,17 @@ async def query(req: QueryRequest):
                 # real and unfixed; what changed is that the client now gets a
                 # 503 it can act on instead of a 200 that claims success.
                 app.state.metrics.record_error()
+                # The abandoned worker keeps a pool slot the semaphore is about
+                # to release, so capacity is silently reduced until it finishes.
+                # Track it: a rising orphan count under load is the mechanism
+                # that cascades (fewer usable threads -> slower service -> more
+                # timeouts), and it is invisible otherwise.
+                st.orphaned += 1
+
+                def _orphan_finished(_fut: Any, _st: LifecycleState = st) -> None:
+                    _st.orphaned -= 1
+
+                fut.add_done_callback(_orphan_finished)
                 return JSONResponse(
                     status_code=503,
                     headers={"Retry-After": "1"},
@@ -370,10 +420,16 @@ async def query(req: QueryRequest):
                 )
         finally:
             st.inflight -= 1
+    finally:
+        app.state.semaphore.release()
 
     if st.draining:
         st.drained += 1        # completed after shutdown began, not dropped
     app.state.metrics.record(resp["latency_ms"], resp["cache_hit"])
+    prom.observe_stages(resp["latency_ms"])
+    # 'query' is the exact-match response cache. The sub-query retrieval cache
+    # is a separate tier and is reported from its own stats, not from here.
+    prom.observe_cache("query", bool(resp["cache_hit"]))
     cache_hit_var.set(bool(resp["cache_hit"]))
     resp["degraded"] = False
     return resp

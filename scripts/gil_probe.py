@@ -138,7 +138,7 @@ async def run_arm(procs: int, workers: int, n_per_proc: int, log_dir: Path,
         async with httpx.AsyncClient(timeout=10) as c:
             for p in ports:
                 try:
-                    m = (await c.get(f'http://127.0.0.1:{p}/metrics')).json()
+                    m = (await c.get(f'http://127.0.0.1:{p}/stats')).json()
                     cache_stats.append({'caches': m.get('caches'),
                                         'request_log': m.get('request_log'),
                                         'requests': m.get('requests')})

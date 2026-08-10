@@ -1,0 +1,61 @@
+# Local observability stack: app + prometheus + grafana.
+#
+#   docker compose up --build
+#   open http://localhost:3000        (admin/admin, dashboard auto-provisioned)
+#   make loadtest HOST=http://localhost:8000
+#
+# Deliberately no redis: the shared-cache work is not done, and a service that
+# appears in the topology but is not wired to anything is worse than absent.
+
+services:
+  app:
+    build: .
+    image: iterrag-serve:dev
+    ports:
+      - "8000:8000"
+    environment:
+      # Matches the k8s ConfigMap so local behaviour and deployed behaviour do
+      # not silently diverge — see deploy/README.md for why these values.
+      SERVE_GENERATOR: mock
+      SERVE_MAX_CONCURRENCY: "2"
+      SERVE_THREADS_PER_WORKER: "2"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      SERVE_LOG_LEVEL: INFO
+      SERVE_DRAIN_TIMEOUT_S: "30"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/livez"]
+      interval: 10s
+      timeout: 3s
+      # Model load dominates startup; without a start_period the container is
+      # marked unhealthy before it has had a chance to become ready.
+      start_period: 180s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=6h
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:11.5.1
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      # Land on the dashboard rather than an empty home page.
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/iterrag.json
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
