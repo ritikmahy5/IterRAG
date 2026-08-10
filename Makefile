@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints tune data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
+.PHONY: install install-serve constraints tune gil-probe data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -12,6 +12,11 @@ DATASET  ?= hotpotqa
 TUNE_WORKERS ?= 2,4,8,16
 TUNE_N       ?= 100
 TUNE_REPEATS ?= 2
+
+# GIL vs core-saturation probe (make gil-probe)
+GIL_PROCS   ?= 1,2,4
+GIL_WORKERS ?= 2,4
+GIL_PCORES  ?= 8
 
 install:
 	pip install -r requirements.txt
@@ -104,6 +109,9 @@ loadtest:
 # Confirmatory experiment: does server-side p50 scale with the worker cap while
 # throughput stays flat? Boots and tears down its own servers; no running server
 # needed. ~20 min.
+gil-probe:
+	python3 -m scripts.gil_probe --processes $(GIL_PROCS) --workers $(GIL_WORKERS) --p-cores $(GIL_PCORES)
+
 concurrency-sweep:
 	python3 scripts/concurrency_sweep.py
 
