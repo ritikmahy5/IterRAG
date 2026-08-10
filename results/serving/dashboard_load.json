@@ -1,0 +1,57 @@
+{
+  "utc": "2026-08-10T07:45:23Z",
+  "stack": "docker compose (app + prometheus + grafana)",
+  "screenshot": "results/serving/figures/grafana_dashboard_under_load.png",
+  "server_config": {
+    "SERVE_MAX_CONCURRENCY": 2,
+    "SERVE_THREADS_PER_WORKER": 2,
+    "SERVE_GENERATOR": "mock",
+    "processes": 1
+  },
+  "load_profile": [
+    {
+      "phase": "warm",
+      "seconds": 60,
+      "client_concurrency": 8,
+      "no_cache": false,
+      "requests": 134938,
+      "status_counts": {
+        "200": 134938
+      },
+      "throughput_rps": 2249.0
+    },
+    {
+      "phase": "cold_overload",
+      "seconds": 180,
+      "client_concurrency": 24,
+      "no_cache": true,
+      "requests": 1448,
+      "status_counts": {
+        "200": 1448
+      },
+      "throughput_rps": 8.04
+    },
+    {
+      "phase": "recovery",
+      "seconds": 60,
+      "client_concurrency": 4,
+      "no_cache": false
+    }
+  ],
+  "observed": {
+    "warm_throughput_rps": 2249,
+    "cold_throughput_rps": 8.0,
+    "peak_queue_depth": 22,
+    "inflight_ceiling": 2,
+    "orphaned_workers": 0,
+    "errors": 0,
+    "cold_p50_s": 3.7,
+    "cold_p95_p99_s": 5.0
+  },
+  "reading": "Queue depth reaches 22 while inflight stays pinned at 2 (= SERVE_MAX_CONCURRENCY). That gap IS the client-visible latency: the server-side work never exceeds 2 concurrent requests, so everything above that is time spent waiting. It is the same decomposition the capacity investigation found at C=64, made visible per-second. Zero orphaned workers and zero errors throughout: nothing timed out, so no worker was abandoned.",
+  "caveats": [
+    "Single process, SERVE_MAX_CONCURRENCY=2, so absolute throughput is not a capacity claim -- see gil_probe.json for the multi-process numbers.",
+    "iterrag_shed_total reads 'No data' because admission control is deferred. The panel is labelled 'pending admission control' rather than omitted, so a flat line is not mistaken for a working shedder finding nothing to shed.",
+    "Warm throughput here is measured over a 60s window, unlike the withdrawn sub-100ms warm figures in issue #3."
+  ]
+}

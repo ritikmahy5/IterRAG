@@ -1,0 +1,185 @@
+{
+  "uid": "iterrag-serving",
+  "title": "IterRAG serving",
+  "tags": ["iterrag", "serving"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "type": "row",
+      "title": "RED — rate, errors, duration",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Request rate by status",
+      "description": "Rate, split by status. 503 is broken out because it is NOT an error here: it is a correct retryable answer from readiness, a drain, or (later) admission control. Folding it into an error rate would make the service look broken while behaving as designed.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(iterrag_requests_total{route=\"/query\"}[1m]))",
+          "legendFormat": "{{status}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Request duration percentiles",
+      "description": "p50/p95/p99 from the histogram. Buckets reach 60s (the execution deadline) because a saturated request measures ~7.6s and the client-library default tops out at 10s, which would put the whole interesting range in +Inf.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "fillOpacity": 0, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(iterrag_request_duration_seconds_bucket{route=\"/query\"}[1m])))",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(iterrag_request_duration_seconds_bucket{route=\"/query\"}[1m])))",
+          "legendFormat": "p95",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(iterrag_request_duration_seconds_bucket{route=\"/query\"}[1m])))",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Saturation — where latency actually comes from",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Queue depth vs inflight",
+      "description": "The decomposition that matters. inflight is capped by SERVE_MAX_CONCURRENCY; everything above that waits in the queue. Under saturation the queue is where nearly all client-visible latency lives — measured at ~53s of a 61s client-server gap at C=64. This is also the signal the HPA scales on, because CPU stays near 35% even when fully saturated.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 20, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        { "expr": "iterrag_queue_depth", "legendFormat": "queued", "refId": "A" },
+        { "expr": "iterrag_inflight_requests", "legendFormat": "inflight", "refId": "B" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Orphaned workers",
+      "description": "Worker threads still running after their request timed out. They hold a pool slot the semaphore has already released, so effective capacity is (max_concurrency - orphaned). A rising count is the cascade mechanism: fewer usable threads -> slower service -> more timeouts. Should sit flat at zero.",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 10 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 30, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        { "expr": "iterrag_orphaned_workers", "legendFormat": "orphaned", "refId": "A" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Shed rate (pending admission control)",
+      "description": "Flat zero by design: admission control is deferred future work, and this metric is declared only so the series name stays stable across that change. Labelled rather than omitted so a flat line is not mistaken for a working shedder finding nothing to shed.",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 10 },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (reason) (rate(iterrag_shed_total[1m]))",
+          "legendFormat": "{{reason}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Pipeline and cache",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Stage latency breakdown (p95)",
+      "description": "Where a request's time goes: planning, retrieval, reasoning, synthesis. `total` is deliberately excluded — it belongs to the request histogram, and including it here would swamp the stage comparison.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "fillOpacity": 0, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, stage) (rate(iterrag_stage_duration_seconds_bucket[1m])))",
+          "legendFormat": "{{stage}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Cache hit rate by tier",
+      "description": "Hit ratio per cache tier. Warm hits are a dict lookup and return in sub-milliseconds, so hit rate is the single largest lever on observed latency for repeated queries.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "fillOpacity": 10, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (tier) (rate(iterrag_cache_hits_total{outcome=\"hit\"}[1m])) / clamp_min(sum by (tier) (rate(iterrag_cache_hits_total[1m])), 0.001)",
+          "legendFormat": "{{tier}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Lifecycle",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Readiness",
+      "description": "1 when built, warm and not draining. Drops to 0 on SIGTERM before the process exits — which is what a rolling restart looks like from the outside.",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 28 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "min": 0, "max": 1, "custom": { "fillOpacity": 30, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        { "expr": "iterrag_service_ready", "legendFormat": "ready", "refId": "A" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Cancelled requests by cause",
+      "description": "client_disconnect is a user hitting stop and is NOT a server fault; shutdown_deadline means the graceful window expired and the request was answered 503 rather than a bare 500. Kept off the error rate deliberately, so an alert cannot fire on user behaviour.",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 28 },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10, "lineWidth": 2 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (reason) (rate(iterrag_cancelled_total[1m]))",
+          "legendFormat": "{{reason}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

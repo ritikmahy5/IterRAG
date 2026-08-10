@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints tune gil-probe workflow-lint docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
+.PHONY: install install-serve constraints tune gil-probe workflow-lint observe observe-down docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -114,6 +114,18 @@ gil-probe:
 
 concurrency-sweep:
 	python3 scripts/concurrency_sweep.py
+
+# --- Observability -------------------------------------------------------
+# app + prometheus + grafana, dashboard auto-provisioned.
+#   make observe   -> http://localhost:3000 (anonymous viewer) and :9090
+observe:
+	docker compose up -d --build
+	@echo "grafana  http://localhost:3000/d/iterrag-serving"
+	@echo "prom     http://localhost:9090"
+	@echo "app      http://localhost:8000"
+
+observe-down:
+	docker compose down -v
 
 # --- Deployment -----------------------------------------------------------
 IMAGE ?= iterrag-serve:dev

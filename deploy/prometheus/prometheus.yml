@@ -1,0 +1,21 @@
+# Scrape config for the local compose stack.
+#
+# 5s interval rather than the 15s default: the interesting behaviour here —
+# queue depth building, inflight saturating, a rolling restart draining — plays
+# out over tens of seconds, and at 15s a load test's entire ramp would be three
+# data points.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: iterrag-serve
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]
+        labels:
+          service: iterrag-serve
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

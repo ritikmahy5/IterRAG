@@ -387,7 +387,7 @@ def test_client_disconnect_is_not_counted_as_a_server_error(tmp_path):
                        timeout=0.6)
         time.sleep(4)                                  # let the worker finish
 
-        m = httpx.get(f"{base}/metrics", timeout=5).json()
+        m = httpx.get(f"{base}/stats", timeout=5).json()   # JSON moved off /metrics
         assert m["errors"] == 0, f"disconnect counted as an error: {m}"
         # Either uvicorn cancelled the task (counted by reason) or it ran to
         # completion; both are acceptable, an error is not.

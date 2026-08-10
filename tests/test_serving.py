@@ -181,7 +181,10 @@ def test_query_cache_hit_flag_and_metrics(client):
     r2 = client.post("/query", json={"question": "same q"})
     assert r2.json()["cache_hit"] is True
 
-    m = client.get("/metrics").json()
+    # The JSON snapshot moved from /metrics to /stats when /metrics became
+    # Prometheus exposition. Same assertions, new route — see
+    # test_serving_prom.py for the Prometheus side.
+    m = client.get("/stats").json()
     assert m["requests"] == 2
     assert m["cache_hits"] == 1
     assert m["cache_hit_rate"] == 0.5

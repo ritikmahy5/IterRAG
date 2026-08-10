@@ -24,6 +24,8 @@ from collections.abc import MutableMapping
 from contextvars import ContextVar
 from typing import Any
 
+from src.serving import prom
+
 REQUEST_ID_HEADER = "x-request-id"
 SCOPE_REQUEST_ID = "iterrag_request_id"
 
@@ -124,7 +126,13 @@ class RequestContextMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            duration_ms = round((time.perf_counter() - started) * 1000, 3)
+            duration_s = time.perf_counter() - started
+            duration_ms = round(duration_s * 1000, 3)
+            # Labelled by ROUTE PATTERN, not raw path. These endpoints happen to
+            # have no path parameters, but labelling by raw path is how metric
+            # cardinality explodes the moment one is added.
+            route = scope.get("route_pattern") or scope.get("path", "-")
+            prom.observe_response(route, status_holder["status"], duration_s)
             self.logger.info(
                 "request",
                 extra={
