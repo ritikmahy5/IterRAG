@@ -67,13 +67,24 @@ spec:
           resources:
             requests:
               cpu: "2"
-              memory: "2Gi"
+              # Sized from measurement, not habit. /proc/1/smaps_rollup at ready
+              # state reports PSS 930 MB with only ~1.5 MB shared
+              # (results/serving/container_memory.json), so 1.5Gi leaves ~600 MB
+              # for cache growth and in-flight request state.
+              #
+              # This number has to account for maxSurge as well as steady state:
+              # a rolling update runs replicas+1 pods, so the request must satisfy
+              # (replicas + maxSurge) x request <= allocatable. At the earlier
+              # placeholder of 2Gi, the 4th pod could not be scheduled on a
+              # single-node cluster and the rollout stalled with "Insufficient
+              # memory" — the deploy looked healthy while being unable to update.
+              memory: "1536Mi"
             limits:
               # No CPU limit deliberately: throttling a GIL-bound process that is
               # already only ~35% CPU-efficient makes tail latency worse without
               # protecting anything. The request reserves the two cores the
               # process can actually use.
-              memory: "4Gi"
+              memory: "3Gi"
           # Model load dominates startup, so the startup probe carries a generous
           # budget and liveness/readiness only begin once it passes.
           startupProbe:

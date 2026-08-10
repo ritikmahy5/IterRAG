@@ -36,15 +36,21 @@ import httpx
 
 
 async def _driver(host: str, stop: asyncio.Event, results: Counter,
-                  latencies: list[float], failures: list[dict]) -> None:
+                  latencies: list[float], failures: list[dict],
+                  no_cache: bool, samples: list[dict], t_zero: float) -> None:
     """Drive steady load until told to stop, classifying every outcome."""
     limits = httpx.Limits(max_connections=8, max_keepalive_connections=8)
     async with httpx.AsyncClient(timeout=30, limits=limits) as c:
         while not stop.is_set():
             t0 = time.perf_counter()
             try:
-                r = await c.post(f"{host}/query", json={"question": "who wrote 1984?"})
-                latencies.append((time.perf_counter() - t0) * 1000)
+                r = await c.post(f"{host}/query",
+                                 json={"question": "who wrote 1984?",
+                                       "no_cache": no_cache})
+                ms = (time.perf_counter() - t0) * 1000
+                latencies.append(ms)
+                samples.append({"t": round(t0 - t_zero, 2), "ms": round(ms, 1),
+                                "status": r.status_code})
                 if r.status_code == 200:
                     results["ok"] += 1
                 elif r.status_code == 503:
@@ -75,6 +81,11 @@ async def main() -> None:
     ap.add_argument("--host", default="http://127.0.0.1:8000")
     ap.add_argument("--deployment", default="iterrag-serve")
     ap.add_argument("--concurrency", type=int, default=8)
+    # Cache hits complete in ~6ms, so the window in which a request is
+    # in flight when its pod gets SIGTERM is ~6ms wide — a pass then says
+    # more about luck than about draining. no_cache forces the full pipeline
+    # (~250ms), widening that window ~40x so the drain is actually exercised.
+    ap.add_argument("--no-cache", action="store_true", default=False)
     ap.add_argument("--settle-s", type=float, default=10.0)
     ap.add_argument("--timeout-s", type=int, default=900)
     args = ap.parse_args()
@@ -92,11 +103,14 @@ async def main() -> None:
             raise SystemExit("service never became ready")
 
     stop = asyncio.Event()
+    t_zero = time.perf_counter()
+    samples: list[dict] = []
     results: Counter = Counter()
     latencies: list[float] = []
     failures: list[dict] = []
     drivers = [asyncio.create_task(
-        _driver(args.host, stop, results, latencies, failures))
+        _driver(args.host, stop, results, latencies, failures, args.no_cache,
+                samples, t_zero))
         for _ in range(args.concurrency)]
 
     await asyncio.sleep(args.settle_s)
@@ -104,6 +118,7 @@ async def main() -> None:
     print(f"baseline before restart: {baseline}", flush=True)
 
     print("triggering rolling restart ...", flush=True)
+    restart_at = time.perf_counter() - t_zero
     t0 = time.perf_counter()
     _sh("kubectl", "rollout", "restart", f"deployment/{args.deployment}")
     _sh("kubectl", "rollout", "status", f"deployment/{args.deployment}",
@@ -127,6 +142,7 @@ async def main() -> None:
         "host": args.host,
         "deployment": args.deployment,
         "client_concurrency": args.concurrency,
+        "no_cache": args.no_cache,
         "rollout_seconds": round(restart_s, 1),
         "totals": dict(results),
         "during_and_after_restart": during,
@@ -134,7 +150,13 @@ async def main() -> None:
         "fault_count": faults,
         "fault_rate": round(faults / total, 6) if total else 0.0,
         "retryable_503_count": results["503_retryable"],
-        "latency_ms": {"p50": pct(0.50), "p95": pct(0.95), "p99": pct(0.99)},
+        "latency_ms": {"p50": pct(0.50), "p95": pct(0.95), "p99": pct(0.99),
+                       "max": round(lat[-1], 1) if lat else 0.0},
+        "slow_requests_over_5s": sorted(
+            [x for x in samples if x["ms"] > 5000], key=lambda x: -x["ms"])[:20],
+        "count_over_5s": sum(1 for x in samples if x["ms"] > 5000),
+        "restart_triggered_at_s": round(restart_at, 2),
+        "raw_samples": samples,
         "failures_sample": failures[:20],
         "passed": faults == 0,
     }
@@ -149,7 +171,13 @@ async def main() -> None:
     print(f"  503 (retryable)     : {results['503_retryable']}")
     print(f"  5xx FAULTS          : {results['5xx_fault']}")
     print(f"  connection errors   : {results['connection_error']}")
-    print(f"  latency p50/p95/p99 : {pct(.5)}/{pct(.95)}/{pct(.99)} ms")
+    print(f"  latency p50/p95/p99 : {pct(.5)}/{pct(.95)}/{pct(.99)} ms  "
+          f"max={round(lat[-1],1) if lat else 0} ms")
+    slow = sorted([x for x in samples if x["ms"] > 5000], key=lambda x: -x["ms"])
+    print(f"  requests over 5s    : {len(slow)}")
+    for x in slow[:5]:
+        print(f"      t=+{x['t']}s took {x['ms']}ms (status {x['status']}), "
+              f"restart at t=+{restart_at:.1f}s")
     print(f"  VERDICT             : {'PASS' if faults == 0 else 'FAIL'}")
     if failures:
         print("  first failures:")

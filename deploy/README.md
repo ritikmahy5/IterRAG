@@ -229,6 +229,50 @@ two phases — and it settles it in the environment where the answer counts.
 `requests.memory: 2Gi` leaves ~1.1 GB of headroom over the ready-state footprint
 for cache growth and request state.
 
+## Rolling restart under load: zero failures, with a caveat worth reading
+
+`make rolling-restart` against kind, 3 replicas, 8 concurrent clients,
+`no_cache=true` so every request runs the full pipeline
+(`results/serving/rolling_restart.json`):
+
+| | |
+|---|---|
+| total requests | 400 |
+| **200 OK** | **400** |
+| 5xx faults | **0** |
+| connection errors | **0** |
+| 503 retryable | 0 |
+| rollout duration | 70.0 s |
+| latency p50 / p95 | 448 ms / 1270 ms |
+| latency **p99** | **70,270 ms** |
+
+The acceptance passes: **no client-visible failure of any kind.** But that p99 is
+not noise and should not be buried under the PASS.
+
+**What happened.** Exactly **6 requests** exceeded 5 s, and 6 is precisely the
+fleet's in-flight capacity (3 pods × 2 worker threads). All six were issued at
+t≈+14.7 s, about 0.3 s *before* the restart was triggered at t=+15.0 s, and each
+took ≈70 s — the full duration of the rollout. They all returned 200.
+
+So requests that were in flight at the instant the rollout began were **held open
+for its duration rather than dropped**. That is the drain doing its job — the
+alternative is a 5xx — but the operational consequence is real: **a request
+unlucky enough to be in flight when a rolling update starts pays the entire
+rollout in latency.** With `maxUnavailable: 0` the rollout is serialised pod by
+pod, so that cost scales with replica count.
+
+**Not fully determined:** whether the hold is uvicorn keeping the connection
+open, kube-proxy conntrack, or client-side connection reuse. The instrumentation
+narrows it to "in flight at t0, released at rollout completion" and no further.
+If this mattered in production the mitigation is client-side request timeouts
+plus retry, not a longer grace period.
+
+**Why the earlier cache-hit run was a weaker test.** The first pass used warm
+cache hits at ~6 ms each, so the window in which a request is in flight when its
+pod receives SIGTERM is ~6 ms wide — a pass then reflects luck more than
+draining. `--no-cache` widens that window ~40× and is what the acceptance should
+use. Both artifacts are kept (`rolling_restart_cached.json` for contrast).
+
 ## Verified
 
 - **Starts with no network at all** (`docker run --network none`): ready in ~16s

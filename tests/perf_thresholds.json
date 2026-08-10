@@ -1,0 +1,46 @@
+{
+  "_comment": [
+    "Regression gate for CI. These are deliberately generous absolute ceilings,",
+    "not tight targets. GitHub-hosted runners are 2-4 weak vCPUs with unpredictable",
+    "neighbours, so a threshold tuned on developer hardware would either flap or",
+    "mean nothing. The gate is sized to catch a GROSS regression -- roughly 3x --",
+    "which is what the plan asks of it. It will not catch a 20% slowdown, and",
+    "should not be described as if it does.",
+    "",
+    "UNCALIBRATED: these values have not yet been observed on a GitHub runner.",
+    "After the first green CI run, replace them with observed_p99 * 3 and record",
+    "the observed numbers here. Until then treat a failure as 'investigate the",
+    "threshold' as readily as 'investigate the code'."
+  ],
+  "warm_cache": {
+    "p99_ms": 250,
+    "_note": "A warm hit is a dict lookup behind a TTL cache; sub-ms on real hardware."
+  },
+  "cold_cache": {
+    "p99_ms": 15000,
+    "_note": "Full pipeline: t5-small planner + MiniLM encode + FAISS + mock generator."
+  },
+  "error_rate": {
+    "max": 0.0,
+    "_note": [
+      "Zero tolerance, and the definition matters. Counts 5xx faults and connection",
+      "errors only. A 503 with Retry-After is a correct retryable answer -- from",
+      "admission control, readiness, or a drain -- and is NOT an error here.",
+      "Client disconnects are counted separately as cancelled{client_disconnect}",
+      "so users hitting stop cannot trip this gate."
+    ]
+  },
+  "image": {
+    "max_mb": 750,
+    "_note": [
+      "Measured 562 MB on linux/arm64 with CPU-only torch; ~30% headroom so",
+      "ordinary dependency drift passes. The failure this catches is a CUDA",
+      "regression: the default PyPI torch wheel builds to 3143 MB (5.6x), which",
+      "would blow this budget immediately. See results/serving/image_size.json."
+    ]
+  },
+  "coverage": {
+    "src_serving_min_pct": 85,
+    "_note": "Currently 88%. Scoped to src/serving/; research modules are out of scope."
+  }
+}

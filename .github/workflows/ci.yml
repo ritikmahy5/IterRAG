@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mock keeps CI CPU-only and network-free; the whole point of the mock
+  # generator is that serving overhead is measurable without a model server.
+  SERVE_GENERATOR: mock
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # ruff and mypy are pinned (not floored) in the dev extra: a floating
+      # linter makes "is the tree clean" depend on install order, and CI and a
+      # laptop would disagree.
+      - run: pip install ruff==0.16.2 mypy==2.3.0
+      - name: ruff
+        run: ruff check src/ tests/ scripts/
+      - name: mypy (src/serving only)
+        run: mypy
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: install (CPU torch — the default wheel drags in the CUDA stack)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.13.0+cpu"
+          grep -v '^torch==' constraints.txt > /tmp/c.txt
+          pip install -e ".[serve,dev]" -c /tmp/c.txt
+      - name: pytest with coverage gate
+        run: |
+          MIN=$(python -c "import json;print(json.load(open('tests/perf_thresholds.json'))['coverage']['src_serving_min_pct'])")
+          echo "coverage gate: ${MIN}%"
+          pytest tests/ -q --cov=src/serving --cov-report=xml --cov-report=term \
+                 --cov-fail-under="$MIN"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: build
+        run: docker build -t iterrag-serve:ci .
+      - name: image size budget
+        run: |
+          BUDGET=$(python3 -c "import json;print(json.load(open('tests/perf_thresholds.json'))['image']['max_mb'])")
+          SIZE=$(docker image inspect iterrag-serve:ci --format '{{.Size}}')
+          MB=$((SIZE / 1048576))
+          echo "image ${MB} MB (budget ${BUDGET} MB)"
+          if [ "$MB" -gt "$BUDGET" ]; then
+            echo "::error::image ${MB} MB exceeds budget ${BUDGET} MB."
+            echo "::error::Most likely cause: torch resolved from the default PyPI"
+            echo "::error::index and pulled the CUDA stack (~3143 MB). See"
+            echo "::error::results/serving/image_size.json."
+            exit 1
+          fi
+      - name: starts with no network at all
+        run: |
+          # --network none proves HF_HUB_OFFLINE is a real readiness contract
+          # rather than a hidden model download inside the startupProbe budget.
+          docker run -d --name ci-offline --network none iterrag-serve:ci
+          for i in $(seq 1 90); do
+            if docker exec ci-offline python -c "
+import urllib.request,sys
+try: sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/livez',timeout=2).status==200 else 1)
+except Exception: sys.exit(1)"; then echo "livez ok after ~$((i*2))s"; break; fi
+            sleep 2
+          done
+          docker exec ci-offline python -c "
+import urllib.request,sys
+assert urllib.request.urlopen('http://127.0.0.1:8000/livez',timeout=5).status==200"
+          docker logs ci-offline | tail -20
+          docker rm -f ci-offline
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install httpx
+      - name: build and run the image
+        run: |
+          docker build -t iterrag-serve:ci .
+          docker run -d --name iterrag -p 8000:8000 iterrag-serve:ci
+          for i in $(seq 1 120); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/readyz || true)
+            [ "$code" = "200" ] && { echo "ready after ~${i}s"; break; }
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/readyz
+      - name: smoke the endpoints
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:8000/livez
+          curl -fsS -o /dev/null http://127.0.0.1:8000/metrics
+          curl -fsS -X POST http://127.0.0.1:8000/query \
+               -H 'content-type: application/json' \
+               -d '{"question":"who wrote 1984?"}' | head -c 200
+          echo
+          # Error taxonomy is part of the contract, so assert it rather than
+          # only asserting the happy path.
+          for body in '{"question":""}' '{"no_cache":true}'; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+                   http://127.0.0.1:8000/query -H 'content-type: application/json' -d "$body")
+            [ "$code" = "422" ] || { echo "expected 422 for $body, got $code"; exit 1; }
+          done
+          echo "validation returns 422 as specified"
+      - name: perf gate
+        run: python3 -m scripts.ci_perf_gate --host http://127.0.0.1:8000
+      - name: server logs on failure
+        if: failure()
+        run: docker logs iterrag | tail -50

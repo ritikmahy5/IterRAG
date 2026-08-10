@@ -1,0 +1,23 @@
+{
+  "host": "http://127.0.0.1:8000",
+  "deployment": "iterrag-serve",
+  "client_concurrency": 8,
+  "rollout_seconds": 91.9,
+  "totals": {
+    "ok": 2678
+  },
+  "during_and_after_restart": {
+    "ok": 1323
+  },
+  "total_requests": 2678,
+  "fault_count": 0,
+  "fault_rate": 0.0,
+  "retryable_503_count": 0,
+  "latency_ms": {
+    "p50": 5.8,
+    "p95": 11.7,
+    "p99": 18.1
+  },
+  "failures_sample": [],
+  "passed": true
+}

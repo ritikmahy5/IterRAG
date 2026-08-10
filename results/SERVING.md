@@ -85,30 +85,105 @@ CPU/MPS, `SERVE_MAX_CONCURRENCY=16`.
 
 ![serving load test](serving/loadtest_mock.png)
 
+> **Correction (2026-08-09).** This section previously attributed the throughput
+> collapse to **intra-op core saturation**. That mechanism is wrong, and the
+> table above is measured at `SERVE_MAX_CONCURRENCY=16` — a setting that is
+> itself ~3× off optimal. The *observations* stand; the explanation and the
+> conclusion drawn from it do not. See
+> [Correcting the mechanism](#correcting-the-mechanism-its-the-gil-not-cores)
+> and issues [#3](https://github.com/ritikmahy5/IterRAG/issues/3) /
+> [#4](https://github.com/ritikmahy5/IterRAG/issues/4).
+
 ### Honest reading of these numbers
 - **Cold throughput is flat (~1 req/s) across concurrency; latency grows ~linearly**
-  (client p50 1s→20s→82s as C goes 1→16→64). The mechanism is **intra-op core
-  saturation**, *not* the GIL: torch (MiniLM encode, T5 planner/synthesis generate)
-  and FAISS release the GIL during the actual math and already fan a single inference
-  across all physical cores. So a second concurrent request finds **no idle cores** —
-  it oversubscribes the same ones. Evidence: at C=16 the *server-side* p99 itself
-  inflates to ~24.5s (≈16× the ~1.3s solo compute) — each request genuinely runs
-  slower, which a queue/semaphore alone could not cause.
+  (client p50 1s→20s→82s as C goes 1→16→64). Each request genuinely runs slower —
+  at C=16 the *server-side* p99 itself inflates to ~24.5s, which a queue or
+  semaphore alone could not cause. That observation is correct and still needs a
+  mechanism; the one originally given here was not it.
 - **Confirmed it isn't our own concurrency cap.** Re-running cold C=16 with
   `SERVE_MAX_CONCURRENCY` raised 16→64 gave the identical 0.8 req/s (see
-  `loadtest_confirm_sem64.json`) — the cap was not the binding constraint; the CPU is.
-- **The client−server gap is queueing delay, made visible.** At C=64, compute is ~1s
-  but client p50 is 82s; the ~81s gap is time spent waiting behind the saturated
-  workers. Plotted below (`queueing_gap_mock.png`).
+  `loadtest_confirm_sem64.json`) — raising the cap does not help. (What the cap
+  *did* turn out to matter for is the opposite direction: **lowering** it helps.
+  See below.)
+- **The client−server gap is NOT all queueing.** The original claim — "compute is
+  ~1s but client p50 is 82s, so ~81s is queueing" — subtracts *unloaded* (C=1)
+  compute from *loaded* client latency, and books contention inflation as
+  queueing. The gap decomposes into three terms:
+
+      client latency = unloaded compute + contention inflation + queueing
+
+  Measured at C=64 (`baseline_pre.json`): ~1.1s unloaded, ~6.5s contention
+  inflation, ~53s queueing. Server-side p50 **saturates at ~7.6s** once
+  concurrency exceeds the worker cap (7563ms at C=16 vs 7600ms at C=64 — flat),
+  and only the excess above that is queueing.
 
   ![queueing gap](serving/queueing_gap_mock.png)
 
-- **The cache is the only scaling lever locally** — warm hits are a dict lookup (sub-ms
-  server-side, thousands of req/s). The warm C=16 dip is async-client scheduling jitter.
-- **This is expected, not a bug.** Adding compute throughput is a **GPU phenomenon**:
-  batched `model.generate` wins with batched GPU kernels; on a saturated CPU it can't.
-  The batching enhancement is therefore measured on the H200 (see below), where a
-  collect-then-batch window actually bends the throughput curve.
+- **Warm-cache throughput figures are withdrawn.** The warm run completes n=200 in
+  **~80 ms**, and across three captures of identical code it reads 2551 / 910 /
+  269 req/s — a 9× spread that is scheduling noise in a sub-100ms sample, not a
+  measurement. Per-request warm *latency* (sub-ms, a dict lookup) is sound; the
+  aggregate throughput number is not. Tracked in
+  [#3](https://github.com/ritikmahy5/IterRAG/issues/3); needs a duration-based
+  harness, and connection churn was also inside the measured path.
+- **"The cache is the only scaling lever locally" was wrong.** Process-level
+  scaling is a far larger lever, and it was missed because the mechanism was
+  misdiagnosed. See below.
+
+### Correcting the mechanism: it's the GIL, not cores
+
+Core saturation requires the cores to be busy. They are not. Mean CPU during
+load, on a 12-core box where 1200% is full utilisation
+(`results/serving/gil_probe.json`):
+
+| worker cap | CPU | throughput |
+|---|---|---|
+| 4 | 347% | 1.64 req/s |
+| 8 | 444% | 1.01 req/s |
+| 16 | 421% | 0.75 req/s |
+
+Peak **~37% of available CPU**, and throughput *falls* as workers rise. A
+core-contention story cannot produce that shape.
+
+**The decisive test.** Hold total worker threads at 8, pin OpenMP threads so
+every arm is matched on that axis, and vary only how those threads are
+distributed across *processes* — threads share a GIL, processes do not. Cold
+cache in every arm:
+
+| processes × workers | req/s | CPU% | req/s per CPU% |
+|---|---|---|---|
+| 1 × 8 | 1.07 | 398 | 0.00270 |
+| 2 × 4 | 3.02 | 668 | 0.00452 |
+| **4 × 2** | **3.65** | 713 | **0.00511** |
+| 8 × 1 | 3.19 | 639 | 0.00499 |
+
+Two results. Throughput rises **3.4×** purely from redistributing the same
+threads. And the *same unit of CPU* buys **1.89×** more throughput — which plain
+serialization behind a lock cannot produce, since that predicts constant
+cycles-per-request with only utilisation rising. The surplus is convoy overhead:
+context switches and cache thrash on every GIL handoff. That also explains the
+super-linear service-time growth (S ∝ W^1.57, where plain serialization predicts
+W^1.0 with *flat* throughput) and why a **lower** worker cap wins.
+
+**Scope — this claim is bounded.** All of the above is measured under
+`SERVE_GENERATOR=mock`, which isolates serving overhead. In that configuration
+the GIL-held work is the T5 planner loop, the MiniLM encode, and Python-level
+RRF/dedup/rerank. With a 7B generator on GPU, synthesis would dominate wall time
+and the GIL-held fraction could fall substantially. This says *under the mock
+generator the constraint is GIL contention rather than core saturation* — not
+"it's the GIL" unqualified. Replacing one over-broad mechanism with another would
+be no improvement. Free-threaded CPython would be the direct test; torch and
+FAISS do not yet ship free-threaded wheels.
+
+**What follows for deployment.** Scale by processes, one per pod, and let
+replicas be the dial — see [`deploy/README.md`](../deploy/README.md). Also why
+the HPA is on queue depth and not CPU: at ~35% utilisation under full saturation,
+a CPU-target HPA would watch a saturated pod report a modest number and decline
+to scale.
+
+- **GPU batching is still a real and separate win.** Adding compute throughput on
+  a *GPU* is what the batching enhancement measures (below); that result is
+  unaffected by any of the above.
 
 ## Batched generation — microbenchmark (GPU, offline)
 
