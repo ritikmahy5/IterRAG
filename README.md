@@ -185,30 +185,48 @@ make test            # test suite (offline + serving)
 
 ## Serving
 
-IterRAG also ships an **online serving layer** (`src/serving/`) that turns the offline
-research pipeline into an API with real latency/throughput under concurrency — the same
-`answer_one` code path the eval uses (parity-tested), behind warm singletons, a threadpool
-+ semaphore, a two-tier cache, and per-stage p50/p95/p99 metrics.
+[![CI](https://github.com/ritikmahy5/IterRAG/actions/workflows/ci.yml/badge.svg)](https://github.com/ritikmahy5/IterRAG/actions/workflows/ci.yml)
+
+IterRAG ships an **online serving layer** (`src/serving/`) — the same parity-tested
+`answer_one` path the eval uses, behind warm singletons, a threadpool + semaphore, a
+query/sub-query cache, structured logging, Prometheus metrics, a container and k8s
+manifests.
 
 ```bash
-make serve                       # FastAPI on :8000 (SERVE_GENERATOR=mock by default)
-make loadtest                    # asyncio load test: throughput + p50/p95/p99, cold vs warm
-# real model end-to-end:  make serve SERVE_GENERATOR=google/flan-t5-base
+make observe    # app + prometheus + grafana → localhost:3000 (dashboard provisioned)
+make serve      # FastAPI on :8000 (SERVE_GENERATOR=mock, no GPU needed)
+make loadtest   # throughput + p50/p95/p99, cold vs warm
 ```
 
-`POST /query {question}` → `{answer, sources, latency_ms:{planning,retrieval,reasoning,
-synthesis,total}, cache_hit}`; plus `/healthz`, `/metrics`, `/questions`.
+`POST /query` → `{answer, sources, latency_ms{planning,retrieval,reasoning,synthesis,
+total}, cache_hit}`; plus `/livez`, `/readyz`, `/metrics` (Prometheus), `/stats` (JSON).
 
-**Measured findings** (full detail + plots in [results/SERVING.md](results/SERVING.md)):
+![Grafana dashboard under load](results/serving/figures/grafana_dashboard_under_load.png)
 
-- **Concurrency is core-bound locally, not GIL-bound.** Under load (mock generator, CPU),
-  cold-cache throughput stays flat (~1 req/s) as concurrency rises 1→64 and latency grows
-  linearly — one torch/FAISS inference already saturates all cores, so extra requests
-  *queue* rather than parallelize. Confirmed by raising the concurrency cap 16→64 (no
-  change). The **cache is the only local scaling lever** (warm hits: sub-ms, thousands/s).
+**Measured findings** — full detail in [results/SERVING.md](results/SERVING.md),
+deployment rationale in [deploy/README.md](deploy/README.md):
+
+- **The bottleneck is the GIL, not cores.** Redistributing a fixed 8 worker threads across
+  *processes* takes throughput 1.07 → 3.69 req/s, and the same unit of CPU buys **1.89×**
+  more — which plain serialization cannot produce. Peak CPU never exceeds ~37% of the
+  machine. So the deployment scales by processes/replicas, and the HPA runs on queue depth
+  rather than CPU, which would never trip a threshold.
+  <br>*(This corrects an earlier claim in this README that concurrency was core-bound —
+  see [#4](https://github.com/ritikmahy5/IterRAG/issues/4). Scoped to the mock generator,
+  which isolates serving overhead.)*
+- **Zero client-visible failures during a rolling restart.** 400/400 OK under load on kind:
+  no 5xx, no connection errors. In-flight requests are held for the rollout rather than
+  dropped — at the cost of paying its full duration in tail latency.
+- **Container is 562 MB**, down from 3143 MB by excluding a CUDA stack a CPU-only image
+  cannot use; starts with **no network at all** in ~16s.
 - **Batching scales throughput on GPU.** A generator microbenchmark (Qwen2.5-7B, H200) shows
   batched `generate` reaching a **~2.3× throughput plateau** by batch 16 (flat on CPU). The
   gain trades against latency (per-batch 65→901 ms); batch 8 is the knee (2.1× @ 249 ms).
+
+Known gaps, tracked rather than hidden: warm-cache *throughput* figures are withdrawn as
+unmeasurable ([#3](https://github.com/ritikmahy5/IterRAG/issues/3)); admission control is
+designed and deferred — the GIL finding gave "out of capacity" a cheaper answer than
+shedding.
 
 ## License
 

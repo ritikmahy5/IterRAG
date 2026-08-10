@@ -39,18 +39,27 @@ HTTP ─► FastAPI (async event loop)
 - **Caching.** (1) exact-match query→response cache; (2) sub-query→retrieval-results
   cache (a transparent proxy around the retriever). Hits reported per response and in
   `/metrics`.
-- **Metrics.** `/metrics` gives cumulative counts, cache-hit rate, and **per-stage**
-  running p50/p95/p99 (planning/retrieval/reasoning/synthesis/total), guarded by an
-  explicit lock (the threadpool is real threads). Each request is also appended to
-  `results/serving/requests.jsonl` for basic observability.
+- **Metrics.** `/metrics` serves Prometheus exposition (RED, per-stage histograms,
+  cache tiers, queue depth, inflight, orphaned workers); `/stats` keeps the JSON
+  snapshot with per-stage running p50/p95/p99, guarded by an explicit lock (the
+  threadpool is real threads). Logs are single-line JSON carrying a propagated
+  `X-Request-ID`, and each request is appended to a JSONL request log by a single
+  queue-backed writer thread rather than opened per request.
 
 ## Endpoints
 | Method | Path | Purpose |
 |--------|------|---------|
 | POST | `/query` `{question, no_cache?}` | `{answer, sources, latency_ms, cache_hit, degraded}` |
-| GET | `/healthz` | readiness |
-| GET | `/metrics` | counts, cache-hit rate, per-stage p50/p95/p99 |
+| GET | `/livez` | process liveness — 200 as soon as the app is up |
+| GET | `/readyz` | 200 only when built, warm and not draining; 503 otherwise |
+| GET | `/healthz` | alias of `/readyz` (backwards compatibility) |
+| GET | `/metrics` | **Prometheus exposition** |
+| GET | `/stats` | JSON snapshot: counts, cache-hit rate, per-stage p50/p95/p99 |
 | GET | `/questions` | corpus questions the load test draws from |
+
+Error taxonomy: **422** validation, **503** overload / not-ready / draining (with
+`Retry-After`), **504** upstream timeout, **500** unexpected — every body carrying
+a request id, none carrying internals.
 
 Config is via env: `SERVE_GENERATOR` (HF id or `mock`), `SERVE_PLANNER`,
 `SERVE_DATASET`, `SERVE_DEV_PATH`, `SERVE_CORPUS_QUERIES`, `SERVE_TOP_K`,
@@ -184,6 +193,63 @@ to scale.
 - **GPU batching is still a real and separate win.** Adding compute throughput on
   a *GPU* is what the batching enhancement measures (below); that result is
   unaffected by any of the above.
+
+## Deployment and observability
+
+Full rationale in [`deploy/README.md`](../deploy/README.md). Summary of what is
+measured rather than assumed:
+
+| | measured |
+|---|---|
+| Rolling restart under load | **400/400 OK**, zero 5xx, zero connection errors (kind, 3 replicas) |
+| Container image | **562 MB** arm64 / 1744 MB amd64, from 3143 MB before excluding CUDA |
+| Cold start, no network | **~16 s** to ready (`docker run --network none`) |
+| Per-process memory | **PSS 930 MB** (`/proc/1/smaps_rollup`, ready state) |
+| Capacity | **3.69 req/s** at 4 processes x 2 workers, vs 1.07 single-process |
+
+![Grafana dashboard under load](serving/figures/grafana_dashboard_under_load.png)
+
+The dashboard reads as one argument: **queue depth climbs to 22 while inflight
+stays pinned at 2** (= `SERVE_MAX_CONCURRENCY`). Server-side work never exceeds
+two concurrent requests, so everything above that line is time spent waiting —
+the same decomposition the capacity investigation found at C=64, visible
+per-second. Zero orphaned workers and zero errors throughout.
+
+The rolling-restart p99 is 70s and is reported rather than buried: six requests
+(exactly the fleet's in-flight capacity) were in flight when the rollout began
+and were held for its duration rather than dropped. That is the drain working,
+and an operational cost worth naming.
+
+### Make targets
+
+| target | what it does |
+|---|---|
+| `make serve` | FastAPI on :8000, mock generator, no GPU |
+| `make observe` | app + prometheus + grafana, dashboard provisioned |
+| `make loadtest` | throughput + p50/p95/p99, cold vs warm |
+| `make gil-probe` | throughput vs (processes x workers) — the GIL evidence |
+| `make tune` | worker cap x threads-per-worker sweep |
+| `make concurrency-sweep` | server p50 vs worker cap at fixed client concurrency |
+| `make docker-build` | build the image and print its size |
+| `make kind-up` / `kind-deploy` | local cluster + `kubectl apply -k` |
+| `make rolling-restart` | zero-5xx acceptance under load |
+| `make test` / `lint` / `typecheck` / `workflow-lint` | the gates CI runs |
+
+### Deferred, by decision
+
+**Admission control** (bounded queue, arrival deadline, Little's-law predicted
+wait over an EWMA of measured completion rate) is designed and not built. The
+GIL finding demoted it: "we are out of capacity" now has a cheaper answer than
+shedding — add a process. It remains the right mechanism for *overload
+behaviour*, and `iterrag_shed_total` is already declared so the series name stays
+stable when it lands. The gate would be **per-process**: capacity, queue and
+estimator are all per-process, and cross-process coordination would add a
+distributed-systems problem to solve one that does not exist.
+
+**Shared cache across replicas** matters more than it first appeared — N
+processes means N cold caches on a single host, not just across replicas. Also
+open: `TTLCache` is bounded by entry count, not bytes, which is an OOM path on a
+long-running pod.
 
 ## Batched generation — microbenchmark (GPU, offline)
 
