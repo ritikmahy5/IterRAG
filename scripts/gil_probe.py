@@ -56,7 +56,11 @@ def _boot(port: int, workers: int, log_dir: Path,
     Pin it to hold that axis fixed across arms.
     """
     env = {**os.environ, "SERVE_GENERATOR": "mock",
-           "SERVE_MAX_CONCURRENCY": str(workers)}
+           "SERVE_MAX_CONCURRENCY": str(workers),
+           # Each process gets its own request log. All processes appending to
+           # one path is a cross-process serialisation point whose cost grows
+           # with process count — exactly the axis under test.
+           "SERVE_REQUEST_LOG": str(log_dir / f"requests_p{port}.jsonl")}
     if threads_per_worker:
         env["SERVE_THREADS_PER_WORKER"] = threads_per_worker
         env["OMP_NUM_THREADS"] = threads_per_worker
@@ -130,6 +134,16 @@ async def run_arm(procs: int, workers: int, n_per_proc: int, log_dir: Path,
         wall = time.perf_counter() - t0
         sampler.cancel()
 
+        cache_stats = []
+        async with httpx.AsyncClient(timeout=10) as c:
+            for p in ports:
+                try:
+                    m = (await c.get(f'http://127.0.0.1:{p}/metrics')).json()
+                    cache_stats.append({'caches': m.get('caches'),
+                                        'request_log': m.get('request_log'),
+                                        'requests': m.get('requests')})
+                except Exception:
+                    pass
         rss_total = round(statistics.median(rss_samples), 1) if rss_samples else None
         return {
             "processes": procs, "workers_per_process": workers,
@@ -145,6 +159,10 @@ async def run_arm(procs: int, workers: int, n_per_proc: int, log_dir: Path,
             "cpu_percent_max": round(max(cpu_samples), 1) if cpu_samples else None,
             "rss_mb_total": rss_total,
             "rss_mb_per_process": round(rss_total / procs, 1) if rss_total else None,
+            "rss_series_mb": [round(x, 1) for x in rss_samples],
+            "rss_first_mb": round(rss_samples[0], 1) if rss_samples else None,
+            "rss_last_mb": round(rss_samples[-1], 1) if rss_samples else None,
+            "cache_stats_per_process": cache_stats,
         }
     finally:
         for h in handles:
@@ -176,6 +194,7 @@ async def main() -> None:
 
     procs = [int(x) for x in args.processes.split(",")]
     wpp = [int(x) for x in args.workers.split(",")]
+    tpw_list = args.threads_per_worker.split(",") if args.threads_per_worker else [""]
     log_dir = Path(tempfile.mkdtemp(prefix="gilprobe-"))
     cores = os.cpu_count() or 1
     print(f"cores={cores} (so {cores * 100}% is full utilisation)  logs: {log_dir}",
@@ -191,12 +210,11 @@ async def main() -> None:
         cells = [(p, w) for p in procs for w in wpp]
     rows = []
     for rep in range(args.repeats):                 # interleaved by construction
-        for p, w in cells:
-            r = await run_arm(p, w, args.n_per_process, log_dir,
-                              args.threads_per_worker or None)
+        for (p, w), tpw in [(c, t) for c in cells for t in tpw_list]:
+            r = await run_arm(p, w, args.n_per_process, log_dir, tpw or None)
             r["repeat"] = rep
             rows.append(r)
-            print(f"[rep {rep}] {p} proc x {w:<2}W ({p * w:>2} threads): "
+            print(f"[rep {rep}] {p}p x {w}W t={tpw or 'def':<3} ({p * w:>2} thr): "
                   f"{r['aggregate_rps']:>6.2f} rps  "
                   f"p50={r['server_p50_ms']:>7.0f} ms  "
                   f"cpu={r['cpu_percent_mean']:>6.1f}%  "
@@ -204,12 +222,21 @@ async def main() -> None:
                   f"({r['rss_mb_per_process']} MB/proc)", flush=True)
 
     summary = []
-    for p, w in cells:
-        got = [r for r in rows if r["processes"] == p and r["workers_per_process"] == w]
+    for (p, w), tpw in [(c, t) for c in cells for t in tpw_list]:
+        got = [r for r in rows if r["processes"] == p
+               and r["workers_per_process"] == w
+               and (r.get("threads_per_worker") or "") == tpw]
+        if not got:
+            continue
         rps = sorted(r["aggregate_rps"] for r in got)
         med = statistics.median(rps)
         summary.append({
             "processes": p, "workers_per_process": w, "total_threads": p * w,
+            "threads_per_worker": tpw or "library default",
+            "rss_first_mb": round(statistics.median(
+                [r["rss_first_mb"] for r in got if r["rss_first_mb"]]), 1),
+            "rss_last_mb": round(statistics.median(
+                [r["rss_last_mb"] for r in got if r["rss_last_mb"]]), 1),
             "aggregate_rps": {"median": round(med, 3), "min": rps[0], "max": rps[-1]},
             "cpu_percent_mean": round(statistics.median(
                 [r["cpu_percent_mean"] for r in got if r["cpu_percent_mean"]]), 1),
@@ -268,7 +295,7 @@ async def main() -> None:
 
     print("\nproc x W | threads | aggregate rps |   cpu% |  RSS MB | MB/proc | spread")
     for s in sorted(summary, key=lambda s: -s["aggregate_rps"]["median"]):
-        print(f"{s['processes']:>4} x {s['workers_per_process']:<2} | {s['total_threads']:>7} "
+        print(f"{s['processes']:>4}x{s['workers_per_process']:<2} t={str(s['threads_per_worker'])[:3]:<3} | {s['total_threads']:>5} "
               f"| {s['aggregate_rps']['median']:>13.2f} | {s['cpu_percent_mean']:>6.1f} "
               f"| {s['rss_mb_total']:>7.1f} | {s['rss_mb_per_process']:>7.1f} "
               f"| {s['spread_pct']:>5.1f}%")
