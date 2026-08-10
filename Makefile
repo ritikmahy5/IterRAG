@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints tune gil-probe docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
+.PHONY: install install-serve constraints tune gil-probe workflow-lint docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -145,8 +145,16 @@ kind-down:
 test:
 	pytest tests/ -v --cov=src
 
+# Validate the CI workflow locally. A block-scalar indentation slip in
+# .github/workflows/ci.yml fails the whole run in 0s with only "workflow file
+# issue" as the diagnosis, which is a slow way to learn about a typo.
+workflow-lint:
+	@python3 -c "import yaml,sys; \
+	  d=yaml.safe_load(open('.github/workflows/ci.yml')); \
+	  print('workflow OK — jobs:', list(d['jobs']))"
+
 lint:
-	ruff check src/ tests/
+	ruff check src/ tests/ scripts/
 
 # Non-strict, scoped to src/serving/ (paths and settings live in pyproject.toml).
 typecheck:
