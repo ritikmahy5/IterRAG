@@ -1,4 +1,4 @@
-.PHONY: install install-serve constraints tune gil-probe workflow-lint observe observe-down docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
+.PHONY: install install-serve constraints tune gil-probe workflow-lint observe observe-down chaos-redis cache-sharing docker-build kind-up kind-deploy rolling-restart kind-down data indexes generate-plans train-planner train-fusion eval ablation erroranalysis figure serve loadtest concurrency-sweep test lint typecheck clean
 
 # Eval knobs — override on the command line, e.g.
 #   make eval N=500 DATASET=2wikimultihop
@@ -126,6 +126,16 @@ observe:
 
 observe-down:
 	docker compose down -v
+
+# Kill redis mid-load and prove zero requests fail, the circuit opens, and it
+# recovers. Needs a running server pointed at a redis container.
+# Second-process cache hit rate, local vs shared. Boots its own servers.
+cache-sharing:
+	python3 -m scripts.cache_sharing_probe
+
+CHAOS_REDIS_CONTAINER ?= iterrag-redis
+chaos-redis:
+	python3 -m scripts.chaos_redis --host http://127.0.0.1:8000 --container $(CHAOS_REDIS_CONTAINER)
 
 # --- Deployment -----------------------------------------------------------
 IMAGE ?= iterrag-serve:dev

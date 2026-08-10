@@ -116,6 +116,15 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
+    # Redis exercises the two-tier cache path. The app degrades to L1-only when
+    # it is absent, so this is about covering the shared tier, not a hard dep.
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -126,7 +135,11 @@ jobs:
       - name: build and run the image
         run: |
           docker build -t iterrag-serve:ci .
-          docker run -d --name iterrag -p 8000:8000 iterrag-serve:ci
+          docker run -d --name iterrag -p 8000:8000 \
+            -e SERVE_CACHE_BACKEND=redis \
+            -e SERVE_REDIS_URL=redis://host.docker.internal:6379/0 \
+            --add-host host.docker.internal:host-gateway \
+            iterrag-serve:ci
           for i in $(seq 1 120); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/readyz || true)
             [ "$code" = "200" ] && { echo "ready after ~${i}s"; break; }
@@ -152,6 +165,12 @@ jobs:
             [ "$code" = "422" ] || { echo "expected 422 for $body, got $code"; exit 1; }
           done
           echo "validation returns 422 as specified"
+          # The two-tier cache must be active, or this job silently tests the
+          # memory path and the shared tier stays uncovered in CI.
+          curl -fsS http://127.0.0.1:8000/stats \
+            | python3 -c "import json,sys; c=json.load(sys.stdin).get('caches',{}); \
+                assert any('l2' in v for v in c.values()), f'two-tier not active: {c}'; \
+                print('two-tier cache active')"
       - name: perf gate
         run: python3 -m scripts.ci_perf_gate --host http://127.0.0.1:8000
       - name: server logs on failure
